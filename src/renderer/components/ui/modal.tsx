@@ -31,22 +31,35 @@ export function Modal({
   subtitle,
   onClose,
   width = 560,
+  dismissable = true,
+  autoFocus = true,
   children
 }: {
   title: string
   subtitle?: string
   onClose: () => void
   width?: number
+  /** false: only the X button closes it (outside click and Escape are ignored) */
+  dismissable?: boolean
+  /** false: don't move focus to the first control when the dialog opens */
+  autoFocus?: boolean
   children: ReactNode
 }): ReactNode {
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[90vh] gap-0 overflow-auto sm:max-w-none" style={{ width }} aria-describedby={undefined}>
-        <DialogHeader className="flex-row items-baseline gap-2 text-left">
+      <DialogContent
+        className="flex max-h-[calc(100vh-2rem)] flex-col gap-0 overflow-hidden sm:max-w-[calc(100vw-2rem)]"
+        style={{ width }}
+        aria-describedby={undefined}
+        onOpenAutoFocus={autoFocus ? undefined : (e) => e.preventDefault()}
+        onInteractOutside={dismissable ? undefined : (e) => e.preventDefault()}
+        onEscapeKeyDown={dismissable ? undefined : (e) => e.preventDefault()}
+      >
+        <DialogHeader className="shrink-0 flex-row items-baseline gap-2 text-left">
           <DialogTitle className="text-[15px]">{title}</DialogTitle>
           {subtitle ? <DialogDescription className="text-xs">{subtitle}</DialogDescription> : <DialogDescription className="sr-only">{title}</DialogDescription>}
         </DialogHeader>
-        {children}
+        <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">{children}</div>
       </DialogContent>
     </Dialog>
   )

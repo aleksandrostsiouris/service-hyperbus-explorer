@@ -50,7 +50,7 @@ export const IpcSchemas = {
       )
   }),
   'auth:accounts': z.undefined(),
-  'auth:sign-in': z.undefined(),
+  'auth:sign-in': z.object({ copyLink: z.boolean() }),
   'auth:sign-out': z.object({ accountId: z.string().min(1) }),
   'discovery:namespaces': z.object({ accountId: z.string().min(1) }),
   'entities:list': ConnectionIdSchema,

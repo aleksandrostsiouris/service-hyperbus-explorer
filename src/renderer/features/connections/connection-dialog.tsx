@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { AlertCircle, LogIn, LogOut, Search } from 'lucide-react'
+import { AlertCircle, Copy, LogIn, LogOut, Search } from 'lucide-react'
 import { Button, MessageBar } from '@renderer/components/ui/glass'
 import { Input } from '@renderer/components/ui/input'
 import { Textarea } from '@renderer/components/ui/textarea'
@@ -41,7 +41,7 @@ function EntraTab(): ReactNode {
   const active = accountId ?? accounts.data?.[0]?.id ?? null
 
   const signIn = useMutation({
-    mutationFn: () => call('auth:sign-in', undefined),
+    mutationFn: (copyLink: boolean) => call('auth:sign-in', { copyLink }),
     onSuccess: async (acc) => {
       await qc.invalidateQueries({ queryKey: ['accounts'] })
       setAccountId(acc.id)
@@ -90,9 +90,24 @@ function EntraTab(): ReactNode {
             {error}
           </MessageBar>
         )}
-        <Button variant="primary" loading={signIn.isPending} onClick={() => signIn.mutate()}>
-          {!signIn.isPending && <LogIn size={14} />} {signIn.isPending ? 'Waiting for sign-in…' : 'Sign in with Microsoft'}
-        </Button>
+        {signIn.isPending && signIn.variables && (
+          <p className="text-xs text-muted-foreground">Link copied. Paste it into a browser on this computer and sign in there.</p>
+        )}
+        <div className="flex items-center gap-2">
+          <Button
+            variant="primary"
+            loading={signIn.isPending && !signIn.variables}
+            disabled={signIn.isPending}
+            onClick={() => signIn.mutate(false)}
+          >
+            {!signIn.isPending && <LogIn size={14} />}{' '}
+            {signIn.isPending && !signIn.variables ? 'Waiting for sign-in…' : 'Sign in with Microsoft'}
+          </Button>
+          <Button loading={signIn.isPending && !!signIn.variables} disabled={signIn.isPending} onClick={() => signIn.mutate(true)}>
+            {!(signIn.isPending && signIn.variables) && <Copy size={14} />}{' '}
+            {signIn.isPending && signIn.variables ? 'Waiting for sign-in…' : 'Copy sign-in link'}
+          </Button>
+        </div>
       </div>
     )
   }
@@ -113,7 +128,7 @@ function EntraTab(): ReactNode {
           ))}
         </select>
         <div className="flex-1" />
-        <Button size="sm" loading={signIn.isPending} onClick={() => signIn.mutate()}>
+        <Button size="sm" loading={signIn.isPending} onClick={() => signIn.mutate(false)}>
           {!signIn.isPending && <LogIn size={12} />} Add account
         </Button>
         <Button size="sm" variant="ghost" onClick={() => active && signOut.mutate(active)}>
@@ -212,7 +227,7 @@ function ConnectionStringTab(): ReactNode {
       </Field>
       <Field label="Connection string" hint="Stored encrypted with your OS keychain and never shown again.">
         <Textarea
-          className="resize-none font-mono text-[11.5px]"
+          className="field-sizing-fixed min-w-0 resize-none break-all font-mono text-[11.5px]"
           rows={3}
           value={cs}
           onChange={(e) => setCs(e.target.value)}
@@ -249,16 +264,30 @@ function ConnectionStringTab(): ReactNode {
   )
 }
 
+const tabClass =
+  'flex-none px-1 text-muted-foreground data-[state=active]:text-foreground focus-visible:border-transparent focus-visible:ring-0 focus-visible:outline-none'
+
 export function ConnectionDialog(): ReactNode {
   const open = useUi((s) => s.connectOpen)
   const setOpen = useUi((s) => s.setConnectOpen)
   if (!open) return null
   return (
-    <Modal title="Add connection" subtitle="Service Bus namespace" onClose={() => setOpen(false)} width={580}>
-      <Tabs defaultValue="entra" className="mt-3">
-        <TabsList>
-          <TabsTrigger value="entra">Microsoft Entra ID</TabsTrigger>
-          <TabsTrigger value="cs">Connection string</TabsTrigger>
+    <Modal
+      title="Add connection"
+      subtitle="Service Bus namespace"
+      onClose={() => setOpen(false)}
+      width={580}
+      dismissable={false}
+      autoFocus={false}
+    >
+      <Tabs defaultValue="entra" className="mt-3 min-w-0">
+        <TabsList variant="line" className="w-full justify-start gap-4 border-b p-0 pb-1">
+          <TabsTrigger value="entra" className={tabClass}>
+            Microsoft Entra ID
+          </TabsTrigger>
+          <TabsTrigger value="cs" className={tabClass}>
+            Connection string
+          </TabsTrigger>
         </TabsList>
         <TabsContent value="entra">
           <EntraTab />

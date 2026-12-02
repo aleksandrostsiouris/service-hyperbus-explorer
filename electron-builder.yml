@@ -11,6 +11,7 @@ win:
     - nsis
   signAndEditExecutable: false
 nsis:
+  artifactName: HyperBus-Explorer-Setup-${version}.${ext}
   oneClick: false
   allowToChangeInstallationDirectory: true
   perMachine: false

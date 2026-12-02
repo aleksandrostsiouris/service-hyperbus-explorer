@@ -1,6 +1,6 @@
 {
   "name": "bus-explorer",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "HyperBus Explorer: a modern Azure Service Bus explorer",
   "main": "./out/main/index.js",
   "private": true,
@@ -85,7 +85,7 @@
     "esbuild"
   ],
   "author": "HyperBus Explorer",
-  "homepage": "https://github.com/",
+  "homepage": "https://github.com/aleksandrostsiouris/service-hyperbus-explorer",
   "lint-staged": {
     "src/**/*.{ts,tsx}": [
       "eslint --fix",
@@ -94,5 +94,10 @@
     "*.{json,md,yml}": [
       "prettier --write"
     ]
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aleksandrostsiouris/service-hyperbus-explorer.git"
   }
 }

@@ -2,7 +2,7 @@ import { existsSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { AccessToken, GetTokenOptions, TokenCredential } from '@azure/core-auth'
 import { InteractionRequiredAuthError, PublicClientApplication, type ICachePlugin } from '@azure/msal-node'
-import { app, safeStorage, shell } from 'electron'
+import { app, clipboard, safeStorage, shell } from 'electron'
 import type { AccountInfo } from '@shared/types'
 import { logActivity } from '../activity'
 import { accountStore } from '../store/accounts'
@@ -13,9 +13,10 @@ export const ARM_SCOPE = 'https://management.azure.com/.default'
 /**
  * Public client used for interactive sign-in. This is the well-known Azure developer client
  * that @azure/identity uses by default. Set AZURE_CLIENT_ID to use your own app registration
+ * 04b07795-8ddb-461a-bbee-02f9e1bf7b46
  * (redirect URI http://localhost, "mobile and desktop" platform).
  */
-const CLIENT_ID = process.env['AZURE_CLIENT_ID'] ?? '04b07795-8ddb-461a-bbee-02f9e1bf7b46'
+const CLIENT_ID = process.env['AZURE_CLIENT_ID'] ?? '7380a2e2-8826-41f8-98b0-82972674b17c'
 const AUTHORITY = 'https://login.microsoftonline.com/organizations'
 
 const cacheFile = (): string => join(app.getPath('userData'), 'msal-cache.bin')
@@ -47,15 +48,22 @@ class AuthenticationRequiredError extends Error {
 }
 
 /** Opens the system browser for Microsoft sign-in. Only the user's own interactive action grants access. */
-export async function signIn(): Promise<AccountInfo> {
+export async function signIn(copyLink = false): Promise<AccountInfo> {
   if (!safeStorage.isEncryptionAvailable()) {
     throw appError('encryption-unavailable', 'Secure storage is not available, so a sign-in cannot be kept safely.', false)
   }
   const result = await client().acquireTokenInteractive({
     scopes: [ARM_SCOPE],
     prompt: 'select_account',
+    // With copyLink the URL goes to the clipboard instead, so it can be pasted into any browser
+    // on this machine (the sign-in redirects back to a local listener that this call keeps open).
     openBrowser: async (url) => {
-      await shell.openExternal(url)
+      if (copyLink) {
+        clipboard.writeText(url)
+        logActivity('info', 'connection', 'Sign-in link copied to the clipboard')
+      } else {
+        await shell.openExternal(url)
+      }
     },
     successTemplate: '<h3>Signed in. You can close this tab and return to the app.</h3>',
     errorTemplate: '<h3>Sign-in failed. Close this tab and try again from the app.</h3>'

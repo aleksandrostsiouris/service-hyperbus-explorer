@@ -59,7 +59,7 @@ const handlers: Handlers = {
     return info
   },
   'auth:accounts': () => accountStore.list(),
-  'auth:sign-in': () => signIn(),
+  'auth:sign-in': ({ copyLink }) => signIn(copyLink),
   'auth:sign-out': ({ accountId }) => signOut(accountId),
   'discovery:namespaces': ({ accountId }) => discoverNamespaces(accountId),
   'connections:remove': async ({ id }) => {

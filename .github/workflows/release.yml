@@ -1,0 +1,70 @@
+name: Release
+
+# Run from the Actions tab: pick the kind of version bump. The workflow bumps package.json,
+# builds the Windows installer, pushes the version commit and creates a draft GitHub Release.
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Version bump
+        type: choice
+        options: [patch, minor, major]
+        default: patch
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+
+      - name: Bump the version
+        id: version
+        shell: bash
+        run: |
+          version="$(node -e "
+            const fs = require('fs')
+            const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'))
+            const [major, minor, patch] = pkg.version.split('.').map(Number)
+            const bump = '${{ inputs.bump }}'
+            pkg.version = bump === 'major' ? (major + 1) + '.0.0' : bump === 'minor' ? major + '.' + (minor + 1) + '.0' : major + '.' + minor + '.' + (patch + 1)
+            fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2) + '\n')
+            console.log(pkg.version)
+          ")"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "chore: release v$version"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - run: bun install --frozen-lockfile
+
+      - name: Typecheck, lint and unit tests
+        run: |
+          bun run typecheck
+          bun run lint
+          bun run test
+
+      - name: Build the installer
+        run: |
+          bun x electron-vite build
+          bun x electron-builder --win nsis --publish never
+
+      - name: Push the version commit
+        shell: bash
+        run: git push origin HEAD:${{ github.ref_name }}
+
+      - name: Publish the release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.version.outputs.version }}
+          target_commitish: ${{ steps.version.outputs.sha }}
+          files: |
+            release/*.exe
+            release/*.blockmap
+          generate_release_notes: true
+          draft: true
