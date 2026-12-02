@@ -216,3 +216,7 @@ Principles: animate only `transform` and `opacity` (compositor-only), 100-200ms,
 - **Activity console** slides up; message bars slide down; dialogs, menus and toasts use their shadcn/Radix enter animations.
 - **Buttons** scale to 97% while pressed; command-bar buttons transition color and transform only.
 - Toggling the detail pane no longer remounts the message table (one resizable group with conditional panels), so scroll position, filter and selection survive.
+
+## 14. Perceived speed (revision 8)
+
+Message pages are prefetched so tabs open from cache: hovering a queue/subscription in the tree warms its active page, hovering a pivot warms that sub-queue, and a loaded active page quietly loads the dead-letter page when dead letters exist. Cached pages show instantly and refresh in the background (15s freshness), so skeletons appear only on a true first load.

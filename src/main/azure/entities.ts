@@ -24,12 +24,17 @@ export async function listEntities(connectionId: string): Promise<EntityDto[]> {
 
   // Queues
   if (emulator) {
-    for (const q of await emulatorQueues(managementBase)) {
-      const ref: EntityRef = { kind: 'queue', name: q.name }
-      const active = await approximateCount(connectionId, ref, 'active')
-      const dlq = await approximateCount(connectionId, ref, 'deadletter')
-      out.push({ id: `q/${q.name}`, name: q.name, kind: 'queue', ref, counts: counts(active, dlq, 0), approximateCounts: true })
-    }
+    const queues = await Promise.all(
+      (await emulatorQueues(managementBase)).map(async (q): Promise<EntityDto> => {
+        const ref: EntityRef = { kind: 'queue', name: q.name }
+        const [active, dlq] = await Promise.all([
+          approximateCount(connectionId, ref, 'active'),
+          approximateCount(connectionId, ref, 'deadletter')
+        ])
+        return { id: `q/${q.name}`, name: q.name, kind: 'queue', ref, counts: counts(active, dlq, 0), approximateCounts: true }
+      })
+    )
+    out.push(...queues)
   } else {
     for await (const q of admin.listQueuesRuntimeProperties()) {
       out.push({
@@ -59,17 +64,20 @@ export async function listEntities(connectionId: string): Promise<EntityDto[]> {
       }
     } catch (err) {
       if (!emulator) throw err
-      for await (const s of admin.listSubscriptions(t.name)) {
-        const ref: EntityRef = { kind: 'subscription', topic: t.name, name: s.subscriptionName }
-        children.push({
-          id: `s/${t.name}/${s.subscriptionName}`,
-          name: s.subscriptionName,
-          kind: 'subscription',
-          ref,
-          counts: counts(await approximateCount(connectionId, ref, 'active'), await approximateCount(connectionId, ref, 'deadletter'), 0),
-          approximateCounts: true
-        })
-      }
+      const names: string[] = []
+      for await (const s of admin.listSubscriptions(t.name)) names.push(s.subscriptionName)
+      children.push(
+        ...(await Promise.all(
+          names.map(async (name): Promise<EntityDto> => {
+            const ref: EntityRef = { kind: 'subscription', topic: t.name, name }
+            const [active, dlq] = await Promise.all([
+              approximateCount(connectionId, ref, 'active'),
+              approximateCount(connectionId, ref, 'deadletter')
+            ])
+            return { id: `s/${t.name}/${name}`, name, kind: 'subscription', ref, counts: counts(active, dlq, 0), approximateCounts: true }
+          })
+        ))
+      )
     }
     out.push({ id: `t/${t.name}`, name: t.name, kind: 'topic', counts: counts(0, 0, 0), children })
   }

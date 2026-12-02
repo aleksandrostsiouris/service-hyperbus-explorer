@@ -4,6 +4,7 @@ import type { EntityRef, MessageDto, PeekPage, SendMessageInput, SettleResult, S
 import { logActivity } from '../activity'
 import type { OperationProgress } from '@shared/types'
 import { mapBody } from './body'
+import { withPeekReceiver } from './receiver-cache'
 import { appError } from './errors'
 import { getClients } from './pool'
 
@@ -60,42 +61,46 @@ export async function peekPage(
   count: number
 ): Promise<PeekPage> {
   const { client } = getClients(connectionId)
-  const receiver = createReceiver(client, ref, sub === 'deadletter')
-  try {
-    const out: MessageDto[] = []
-    // Always pass an explicit start: the emulator keeps a shared server-side peek cursor otherwise.
-    let cursor: string | undefined = fromSequenceNumber ?? '0'
-    let exhausted = false
-    for (let round = 0; round < MAX_PEEK_ROUNDS && out.length < count; round++) {
-      const batch = await receiver.peekMessages(count, { fromSequenceNumber: Long.fromString(cursor ?? '0') })
-      if (batch.length === 0) {
-        exhausted = true
-        break
-      }
-      let full = false
-      for (const m of batch) {
-        if (!matchesSub(m.state, sub)) {
-          cursor = (m.sequenceNumber ?? Long.ZERO).add(1).toString()
-          continue
-        }
-        if (out.length >= count) {
-          full = true
+  const dl = sub === 'deadletter'
+  const entityKey = `${ref.kind === 'queue' ? ref.name : `${ref.topic}/${ref.name}`}|${dl ? 'dlq' : 'main'}`
+  return withPeekReceiver(
+    connectionId,
+    entityKey,
+    () => createReceiver(client, ref, dl),
+    async (receiver) => {
+      const out: MessageDto[] = []
+      // Always pass an explicit start: the emulator keeps a shared server-side peek cursor otherwise.
+      let cursor: string | undefined = fromSequenceNumber ?? '0'
+      let exhausted = false
+      for (let round = 0; round < MAX_PEEK_ROUNDS && out.length < count; round++) {
+        const batch = await receiver.peekMessages(count, { fromSequenceNumber: Long.fromString(cursor ?? '0') })
+        if (batch.length === 0) {
+          exhausted = true
           break
         }
-        out.push(mapMessage(m))
-        // advance only past what we actually returned, so nothing is skipped between pages
-        cursor = (m.sequenceNumber ?? Long.ZERO).add(1).toString()
+        let full = false
+        for (const m of batch) {
+          if (!matchesSub(m.state, sub)) {
+            cursor = (m.sequenceNumber ?? Long.ZERO).add(1).toString()
+            continue
+          }
+          if (out.length >= count) {
+            full = true
+            break
+          }
+          out.push(mapMessage(m))
+          // advance only past what we actually returned, so nothing is skipped between pages
+          cursor = (m.sequenceNumber ?? Long.ZERO).add(1).toString()
+        }
+        if (full) break
+        if (batch.length < count) {
+          exhausted = true
+          break
+        }
       }
-      if (full) break
-      if (batch.length < count) {
-        exhausted = true
-        break
-      }
+      return { messages: out, nextSequenceNumber: exhausted ? null : (cursor ?? null) }
     }
-    return { messages: out, nextSequenceNumber: exhausted ? null : (cursor ?? null) }
-  } finally {
-    await receiver.close()
-  }
+  )
 }
 
 /** Approximate count via a bounded peek, used where runtime counts are unavailable (emulator). */

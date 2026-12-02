@@ -36,7 +36,7 @@ import { ConfirmDialog } from '@renderer/components/ui/modal'
 import { Skeleton } from '@renderer/components/ui/skeleton'
 import { Spinner } from '@renderer/components/ui/spinner'
 import { DeadLetterDialog, ReceiveDialog } from '@renderer/features/receive/receive-dialogs'
-import { flatMessages, useActiveTab, useMessages } from '@renderer/hooks/use-data'
+import { flatMessages, useActiveTab, useMessages, usePrefetchMessages } from '@renderer/hooks/use-data'
 import { ApiError, call } from '@renderer/lib/api'
 import type { MessageDto, SettleOp, SubQueue } from '@renderer/lib/types'
 import { cn } from '@renderer/lib/utils'
@@ -130,6 +130,14 @@ export function MessageTable(): ReactNode {
   const inReceive = !!receive && receive.entityId === entity?.id && receive.subQueue === sub
 
   const q = useMessages(entity, sub)
+  const prefetch = usePrefetchMessages()
+
+  // Once the active page is on screen, quietly load the dead-letter page too: it is usually what you open next.
+  const prefetchDeadLetter = entity && sub === 'active' && q.isSuccess && entity.counts.deadletter > 0
+  useEffect(() => {
+    if (prefetchDeadLetter) prefetch(entity, 'deadletter')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [prefetchDeadLetter, entity?.id])
   const loadedAll = useMemo(() => (inReceive && receive ? receive.messages : flatMessages(q.data)), [q.data, inReceive, receive])
   const [opId, setOpId] = useState<string | null>(null)
   const progress = useOps((s) => (opId ? s.progress[opId] : undefined))
@@ -426,6 +434,7 @@ export function MessageTable(): ReactNode {
             <button
               key={s.id}
               onClick={() => setSubQueue(s.id)}
+              onMouseEnter={() => s.id !== 'deferred' && entity.counts[s.id] > 0 && prefetch(entity, s.id)}
               className={cn(
                 'relative flex h-10 items-center gap-1.5 whitespace-nowrap',
                 on ? 'font-semibold text-fg' : 'text-muted hover:text-fg'

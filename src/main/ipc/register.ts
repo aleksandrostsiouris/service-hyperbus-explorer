@@ -10,6 +10,7 @@ import { listEntities } from '../azure/entities'
 import { getEntityProperties } from '../azure/properties'
 import { peekPage, sendMessages, settleMessages } from '../azure/messages'
 import { closeClients, getClients } from '../azure/pool'
+import { evictConnectionReceivers } from '../azure/receiver-cache'
 import { openReceive, releaseSession, renewSession, settleSession } from '../azure/receive-sessions'
 import { accountStore } from '../store/accounts'
 import { connectionStore } from '../store/connections'
@@ -37,6 +38,7 @@ const handlers: Handlers = {
       // Validate by actually talking to the namespace; roll back on failure.
       await listEntities(info.id)
     } catch (err) {
+      evictConnectionReceivers(info.id)
       await closeClients(info.id)
       connectionStore.remove(info.id)
       throw err
@@ -49,6 +51,7 @@ const handlers: Handlers = {
     try {
       await listEntities(info.id) // validate access (Reader + data roles) before keeping it
     } catch (err) {
+      evictConnectionReceivers(info.id)
       await closeClients(info.id)
       connectionStore.remove(info.id)
       throw err
@@ -60,6 +63,7 @@ const handlers: Handlers = {
   'auth:sign-out': ({ accountId }) => signOut(accountId),
   'discovery:namespaces': ({ accountId }) => discoverNamespaces(accountId),
   'connections:remove': async ({ id }) => {
+    evictConnectionReceivers(id)
     await closeClients(id)
     connectionStore.remove(id)
   },

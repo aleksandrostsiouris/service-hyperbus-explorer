@@ -4,7 +4,7 @@ import { ChevronRight, Inbox, Layers, Radio, Search } from 'lucide-react'
 import { Badge } from '@renderer/components/ui/glass'
 import { Skeleton } from '@renderer/components/ui/skeleton'
 import { Spinner } from '@renderer/components/ui/spinner'
-import { useConnections, useEntities } from '@renderer/hooks/use-data'
+import { useConnections, useEntities, usePrefetchMessages } from '@renderer/hooks/use-data'
 import type { EntityDto } from '@renderer/lib/types'
 import { cn } from '@renderer/lib/utils'
 import { useUi } from '@renderer/stores/ui-store'
@@ -19,6 +19,7 @@ function Row({ entity, depth, q }: { entity: EntityDto; depth: number; q: string
   const [open, setOpen] = useState(true)
   const activeEntity = useUi((s) => s.tabs[s.activeTab]?.entityId)
   const openEntity = useUi((s) => s.openEntity)
+  const prefetch = usePrefetchMessages()
   const Icon = KIND_ICON[entity.kind]
   const hasChildren = entity.kind === 'topic'
   const selected = activeEntity === entity.id
@@ -33,6 +34,7 @@ function Row({ entity, depth, q }: { entity: EntityDto; depth: number; q: string
       <div
         role="treeitem"
         aria-selected={selected}
+        onMouseEnter={() => entity.kind !== 'topic' && prefetch(entity, 'active')}
         tabIndex={0}
         onClick={() => (hasChildren ? setOpen((o) => !o) : openEntity(entity.id))}
         onKeyDown={(e) => e.key === 'Enter' && (hasChildren ? setOpen((o) => !o) : openEntity(entity.id))}

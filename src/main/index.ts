@@ -2,6 +2,7 @@ import { join } from 'node:path'
 import { app, BrowserWindow, shell } from 'electron'
 import { closeAll } from './azure/pool'
 import { releaseAllSessions } from './azure/receive-sessions'
+import { evictAllReceivers } from './azure/receiver-cache'
 import { registerIpc } from './ipc/register'
 
 const isMac = process.platform === 'darwin'
@@ -49,6 +50,7 @@ void app.whenReady().then(() => {
 })
 
 app.on('before-quit', () => {
+  evictAllReceivers()
   void releaseAllSessions().then(() => closeAll())
 })
 
