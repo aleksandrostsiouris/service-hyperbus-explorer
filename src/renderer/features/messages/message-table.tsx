@@ -76,7 +76,7 @@ function CmdBtn({
   return (
     <button
       className={cn(
-        'squircle no-drag flex h-8 items-center gap-1.5 px-2.5 text-fg transition-colors hover:bg-[var(--glass-hover)] disabled:opacity-40 disabled:hover:bg-transparent',
+        'squircle no-drag flex h-8 items-center gap-1.5 px-2.5 text-fg transition-[color,background-color,transform] duration-100 hover:bg-[var(--glass-hover)] active:scale-[0.97] disabled:opacity-40 disabled:hover:bg-transparent',
         danger && 'text-danger'
       )}
       {...rest}
@@ -224,6 +224,7 @@ export function MessageTable(): ReactNode {
   const selCount = selected.length
 
   const settle = useMutation({
+    mutationKey: ['entity-op', entity?.id],
     mutationFn: (p: NonNullable<Pending>) => {
       const operationId = crypto.randomUUID()
       setOpId(operationId)
@@ -256,6 +257,7 @@ export function MessageTable(): ReactNode {
   })
 
   const settleReceived = useMutation({
+    mutationKey: ['entity-op', entity?.id],
     mutationFn: (v: { op: SettleOp; reason?: string; description?: string }) =>
       call('receive:settle', {
         sessionId: receive?.sessionId as string,
@@ -277,6 +279,7 @@ export function MessageTable(): ReactNode {
   })
 
   const renew = useMutation({
+    mutationKey: ['entity-op', entity?.id],
     mutationFn: () => call('receive:renew', { sessionId: receive?.sessionId as string }),
     onSuccess: (r) => {
       updateLocks(r.lockedUntil)
@@ -435,7 +438,7 @@ export function MessageTable(): ReactNode {
                   {entity.approximateCounts && n >= 250 ? '+' : ''})
                 </span>
               )}
-              {on && <span className="absolute inset-x-0 -bottom-px h-0.5 bg-azure" />}
+              {on && <span className="absolute inset-x-0 -bottom-px h-0.5 bg-azure underline-in" />}
             </button>
           )
         })}

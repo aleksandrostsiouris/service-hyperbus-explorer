@@ -54,6 +54,10 @@ function useThemeEffects(): void {
   useEffect(() => {
     document.documentElement.classList.toggle('reduce-transparency', reduce)
   }, [reduce])
+  const animations = useSettings((s) => s.animations)
+  useEffect(() => {
+    document.documentElement.classList.toggle('no-motion', !animations)
+  }, [animations])
 }
 
 function useShortcuts(): void {
@@ -239,7 +243,7 @@ function TabItem({ id, index, on }: { id: string; index: number; on: boolean }):
       >
         <X size={12} />
       </button>
-      {on && <span className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-azure" />}
+      {on && <span className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-azure underline-in" />}
     </div>
   )
 }
@@ -275,7 +279,7 @@ function MainSkeleton(): ReactNode {
 function Welcome(): ReactNode {
   const setConnectOpen = useUi((s) => s.setConnectOpen)
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
+    <div className="flex h-full animate-in flex-col items-center justify-center gap-3 text-center duration-300 fade-in">
       <Cable size={40} strokeWidth={1.1} className="text-azure" />
       <div className="text-xl font-semibold">Connect to a Service Bus namespace</div>
       <div className="max-w-sm text-muted">
@@ -322,9 +326,10 @@ export default function App(): ReactNode {
   const connectionId = useUi((s) => s.connectionId)
   const { isSuccess, isLoading: connectionsLoading, data: connections } = useConnections()
   const noConnections = isSuccess && connections.length === 0
+  const activeEntityId = useUi((s) => s.tabs[s.activeTab]?.entityId)
   const showDetail = detailOpen && !noConnections
   const layout = useDefaultLayout({
-    id: showDetail ? 'bus-explorer-3' : 'bus-explorer-2',
+    id: 'bus-explorer',
     panelIds: showDetail ? ['tree', 'main', 'detail'] : ['tree', 'main'],
     storage: localStorage
   })
@@ -334,7 +339,6 @@ export default function App(): ReactNode {
       <div className="flex h-full flex-col">
         <TopBar />
         <ResizablePanelGroup
-          key={showDetail ? 'with-detail' : 'no-detail'}
           orientation="horizontal"
           className="min-h-0 flex-1"
           defaultLayout={layout.defaultLayout}
@@ -359,7 +363,7 @@ export default function App(): ReactNode {
               <>
                 <Tabs />
                 <EntityHeader />
-                <div className="min-h-0 flex-1 border-t border-[var(--surface-line)]">
+                <div key={activeEntityId} className="min-h-0 flex-1 animate-in border-t border-[var(--surface-line)] duration-150 fade-in">
                   <MessageTable />
                 </div>
               </>
@@ -369,7 +373,9 @@ export default function App(): ReactNode {
             <>
               <ResizableHandle />
               <ResizablePanel id="detail" defaultSize="400px" minSize="300px" maxSize="760px" className="bg-[var(--surface)]">
-                <MessageDetail />
+                <div className="h-full animate-in fade-in slide-in-from-right-4 duration-200">
+                  <MessageDetail />
+                </div>
               </ResizablePanel>
             </>
           )}

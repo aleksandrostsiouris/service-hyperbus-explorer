@@ -1,7 +1,9 @@
 import { useMemo, useState, type ReactNode } from 'react'
+import { useIsFetching, useIsMutating } from '@tanstack/react-query'
 import { ChevronRight, Inbox, Layers, Radio, Search } from 'lucide-react'
 import { Badge } from '@renderer/components/ui/glass'
 import { Skeleton } from '@renderer/components/ui/skeleton'
+import { Spinner } from '@renderer/components/ui/spinner'
 import { useConnections, useEntities } from '@renderer/hooks/use-data'
 import type { EntityDto } from '@renderer/lib/types'
 import { cn } from '@renderer/lib/utils'
@@ -20,6 +22,11 @@ function Row({ entity, depth, q }: { entity: EntityDto; depth: number; q: string
   const Icon = KIND_ICON[entity.kind]
   const hasChildren = entity.kind === 'topic'
   const selected = activeEntity === entity.id
+  const connectionId = useUi((s) => s.connectionId)
+  // Spinner while this entity is loading/refreshing messages or running an action (send, receive, settle, purge).
+  const fetching = useIsFetching({ queryKey: ['messages', connectionId, entity.id] })
+  const acting = useIsMutating({ mutationKey: ['entity-op', entity.id] })
+  const busy = fetching + acting > 0
 
   return (
     <>
@@ -35,21 +42,27 @@ function Row({ entity, depth, q }: { entity: EntityDto; depth: number; q: string
         )}
         style={{ paddingLeft: 8 + depth * 16, ['--r' as string]: '10px' }}
       >
-        {selected && <span className="absolute inset-y-2 left-0 w-[3px] rounded-full bg-azure" />}
+        {selected && <span className="bar-in absolute inset-y-2 left-0 w-[3px] rounded-full bg-azure" />}
         <ChevronRight
           size={12}
           className={cn('shrink-0 text-muted transition-transform', open && 'rotate-90', !hasChildren && 'invisible')}
         />
-        <Icon size={15} className={cn('shrink-0', selected ? 'text-azure' : 'text-muted')} strokeWidth={1.5} />
-        <span className="flex-1 truncate">{entity.name}</span>
-        {entity.kind !== 'topic' && entity.counts.deadletter > 0 && (
-          <Badge tone="danger" title="Dead-letter messages">
-            {entity.counts.deadletter}
-          </Badge>
+        {busy ? (
+          <Spinner aria-label="Working" className="size-[15px] shrink-0 text-azure" />
+        ) : (
+          <Icon size={15} className={cn('shrink-0', selected ? 'text-azure' : 'text-muted')} strokeWidth={1.5} />
         )}
+        <span className="min-w-0 flex-1 truncate">{entity.name}</span>
         {entity.kind !== 'topic' && (
-          <span className="w-12 text-right text-xs text-muted tabular-nums">
-            {entity.counts.active > 0 ? entity.counts.active.toLocaleString() : ''}
+          <span className="ml-auto flex shrink-0 items-center gap-1.5">
+            {entity.counts.deadletter > 0 && (
+              <Badge tone="danger" title="Dead-letter messages">
+                {entity.counts.deadletter}
+              </Badge>
+            )}
+            <span className="min-w-[2ch] text-right text-xs text-muted tabular-nums">
+              {entity.counts.active > 0 ? entity.counts.active.toLocaleString() : ''}
+            </span>
           </span>
         )}
       </div>
@@ -74,7 +87,7 @@ function Section({ title, count, children }: { title: string; count: number; chi
         {title}
         <span className="font-normal tabular-nums">{count}</span>
       </button>
-      {open && children}
+      {open && <div className="animate-in duration-150 fade-in slide-in-from-top-1">{children}</div>}
     </div>
   )
 }

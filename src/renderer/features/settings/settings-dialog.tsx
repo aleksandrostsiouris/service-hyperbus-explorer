@@ -23,7 +23,7 @@ function Row({ label, hint, children }: { label: string; hint?: string; children
 export function SettingsDialog(): ReactNode {
   const open = useSettings((s) => s.open)
   const setOpen = useSettings((s) => s.setOpen)
-  const { pageSize, density, setPageSize, setDensity } = useSettings()
+  const { pageSize, density, animations, setPageSize, setDensity, setAnimations } = useSettings()
   const theme = useUi((s) => s.theme)
   const setTheme = useUi((s) => s.setTheme)
   const reduce = useUi((s) => s.reduceTransparency)
@@ -70,6 +70,9 @@ export function SettingsDialog(): ReactNode {
               ))}
             </SelectContent>
           </Select>
+        </Row>
+        <Row label="Animations" hint="Smooth transitions. Turn off if you prefer none (also follows your OS reduced-motion setting).">
+          <Switch checked={animations} onCheckedChange={setAnimations} />
         </Row>
         <Row label="Reduce transparency" hint="Solid surfaces instead of glass on controls.">
           <Switch checked={reduce} onCheckedChange={toggleTransparency} />

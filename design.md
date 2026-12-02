@@ -204,3 +204,15 @@ Feedback: no yellows, and the app must feel like a section of the Azure portal (
 - **Loading vs pending:** every load shows skeletons (tree, messages, header, properties, discovery, viewer, palette, first paint); every pending action shows a spinner (buttons via a `loading` prop, command-bar icons spin while they run).
 - **Reduce transparency:** removes all glass: controls become flat solid chips with a hairline, the dialog backdrop loses its blur.
 - **Detail pane:** closed by default (nothing is selected yet, so there is nothing to show). Clicking a message row selects it and opens the pane; it can be closed again with Ctrl+\ or the header button.
+
+## 13. Motion (revision 7)
+
+Principles: animate only `transform` and `opacity` (compositor-only), 100-200ms, never on virtualized rows, never on layout properties. All motion is disabled by the OS reduced-motion setting or by **Settings → Animations** (adds a `no-motion` class to `<html>`).
+
+- **Detail pane:** fades and slides in from the right when it opens.
+- **Entity switch:** the content cross-fades (150ms); the detail panel content fades when the selected message changes.
+- **Underlines:** the active tab and pivot underline grows from the left; the selected tree row's accent bar grows vertically.
+- **Tree sections** fade and slide down slightly when expanded.
+- **Activity console** slides up; message bars slide down; dialogs, menus and toasts use their shadcn/Radix enter animations.
+- **Buttons** scale to 97% while pressed; command-bar buttons transition color and transform only.
+- Toggling the detail pane no longer remounts the message table (one resizable group with conditional panels), so scroll position, filter and selection survive.

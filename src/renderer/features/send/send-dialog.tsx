@@ -51,6 +51,7 @@ function SendForm({ draft }: { draft: SendDraft | null }): ReactNode {
         : null
 
   const send = useMutation({
+    mutationKey: ['entity-op', entity?.id],
     mutationFn: () =>
       call('messages:send', {
         connectionId: connectionId as string,

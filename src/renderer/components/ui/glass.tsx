@@ -39,7 +39,7 @@ export function Button({
       variant={VARIANT[variant]}
       size={SIZE[size]}
       className={cn(
-        'no-drag',
+        'no-drag active:scale-[0.97]',
         variant === 'glass' && 'ctl border-0 bg-transparent text-foreground shadow-none hover:bg-transparent hover:brightness-95 dark:bg-transparent dark:hover:bg-transparent dark:hover:brightness-125',
         variant === 'primary' && 'shadow-[inset_0_1px_0_rgb(255_255_255/0.3)]',
         className
@@ -91,7 +91,7 @@ export function MessageBar({
     <div
       role={tone === 'error' ? 'alert' : 'status'}
       className={cn(
-        'flex items-center gap-2 rounded-xl border px-3 py-2 text-xs',
+        'flex animate-in items-center gap-2 rounded-xl border px-3 py-2 text-xs duration-200 fade-in slide-in-from-top-1',
         tone === 'info' ? 'border-[var(--info-line)] bg-[var(--info-bg)]' : 'border-danger/30 bg-[var(--danger-bg)]'
       )}
     >

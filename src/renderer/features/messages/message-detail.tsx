@@ -123,7 +123,7 @@ export function MessageDetail(): ReactNode {
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div key={msg.sequenceNumber} className="flex h-full min-h-0 animate-in flex-col duration-150 fade-in">
       <div className="px-5 pt-4">
         <div className="flex items-center gap-2">
           <div className="text-base font-semibold">Message details</div>
@@ -176,7 +176,7 @@ export function MessageDetail(): ReactNode {
             )}
           >
             {label}
-            {view === id && <span className="absolute inset-x-0 -bottom-px h-0.5 bg-azure" />}
+            {view === id && <span className="absolute inset-x-0 -bottom-px h-0.5 bg-azure underline-in" />}
           </button>
         ))}
       </div>

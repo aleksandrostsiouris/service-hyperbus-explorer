@@ -22,6 +22,7 @@ export function ReceiveDialog({ onClose, deferredSeqs }: { onClose: () => void; 
   const deferred = subQueue === 'deferred'
 
   const open = useMutation({
+    mutationKey: ['entity-op', entity?.id],
     mutationFn: () =>
       call('receive:open', {
         connectionId: connectionId as string,
