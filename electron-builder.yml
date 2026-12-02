@@ -1,0 +1,16 @@
+appId: dev.busexplorer.app
+productName: HyperBus Explorer
+directories:
+  output: release
+files:
+  - out/**
+  - package.json
+win:
+  target:
+    - dir
+    - nsis
+  signAndEditExecutable: false
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  perMachine: false

@@ -1,0 +1,145 @@
+import { useState, type ReactNode } from 'react'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { AlertCircle, Send } from 'lucide-react'
+import { Button, MessageBar } from '@renderer/components/ui/glass'
+import { Input } from '@renderer/components/ui/input'
+import { Textarea } from '@renderer/components/ui/textarea'
+import { Field, Modal } from '@renderer/components/ui/modal'
+import { useActiveTab } from '@renderer/hooks/use-data'
+import { ApiError, call } from '@renderer/lib/api'
+import type { SendDraft } from '@renderer/lib/types'
+import { useUi } from '@renderer/stores/ui-store'
+
+function parseProps(text: string): Record<string, string> {
+  const out: Record<string, string> = {}
+  for (const line of text.split('\n')) {
+    const i = line.indexOf('=')
+    if (i > 0) out[line.slice(0, i).trim()] = line.slice(i + 1).trim()
+  }
+  return out
+}
+
+/** The form mounts only while the dialog is open, so clone-to-send drafts seed fresh state each time. */
+function SendForm({ draft }: { draft: SendDraft | null }): ReactNode {
+  const setOpen = useUi((s) => s.setSendOpen)
+  const notify = useUi((s) => s.notify)
+  const connectionId = useUi((s) => s.connectionId)
+  const { entity } = useActiveTab()
+  const qc = useQueryClient()
+
+  const [body, setBody] = useState(draft?.body ?? '{\n  "hello": "service bus"\n}')
+  const [contentType, setContentType] = useState(draft?.contentType ?? 'application/json')
+  const [subject, setSubject] = useState(draft?.subject ?? '')
+  const [messageId, setMessageId] = useState('')
+  const [correlationId, setCorrelationId] = useState(draft?.correlationId ?? '')
+  const [props, setProps] = useState(
+    draft
+      ? Object.entries(draft.properties)
+          .map(([k, v]) => `${k}=${v}`)
+          .join('\n')
+      : ''
+  )
+  const [copies, setCopies] = useState('1')
+  const [scheduled, setScheduled] = useState(false)
+  const [when, setWhen] = useState('')
+
+  const target =
+    entity?.ref?.kind === 'subscription'
+      ? ({ kind: 'topic', name: entity.ref.topic } as const)
+      : entity?.ref
+        ? ({ kind: 'queue', name: entity.ref.name } as const)
+        : null
+
+  const send = useMutation({
+    mutationFn: () =>
+      call('messages:send', {
+        connectionId: connectionId as string,
+        target: target as NonNullable<typeof target>,
+        message: {
+          body,
+          ...(contentType ? { contentType } : {}),
+          ...(subject ? { subject } : {}),
+          ...(messageId ? { messageId } : {}),
+          ...(correlationId ? { correlationId } : {}),
+          properties: parseProps(props)
+        },
+        copies: Math.max(1, Number(copies) || 1),
+        ...(scheduled && when ? { scheduledEnqueueTimeUtc: new Date(when).toISOString() } : {})
+      }),
+    onSuccess: async (res) => {
+      notify(`${scheduled ? 'Scheduled' : 'Sent'} ${res.sent} message(s) to ${target?.name}`)
+      setOpen(false)
+      await qc.invalidateQueries({ queryKey: ['messages'] })
+      await qc.invalidateQueries({ queryKey: ['entities'] })
+    }
+  })
+
+  if (!target) return null
+  const error = send.error instanceof ApiError ? send.error.detail.message : send.error ? 'Unexpected error' : null
+
+  return (
+    <Modal title="Send message" subtitle={`to ${target.name}${target.kind === 'topic' ? ' (topic)' : ''}`} onClose={() => setOpen(false)}>
+      <div className="mt-4 space-y-3">
+        <Field label="Body">
+          <Textarea
+            value={body}
+            onChange={(e) => setBody(e.target.value)}
+            rows={7}
+            spellCheck={false}
+            className="text-xs resize-none font-mono text-[11.5px] leading-5"
+          />
+        </Field>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Content type">
+            <Input className="text-xs" value={contentType} onChange={(e) => setContentType(e.target.value)} />
+          </Field>
+          <Field label="Subject">
+            <Input className="text-xs" value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="OrderCreated" />
+          </Field>
+          <Field label="Message ID">
+            <Input className="text-xs" value={messageId} onChange={(e) => setMessageId(e.target.value)} placeholder="auto-generated" />
+          </Field>
+          <Field label="Correlation ID">
+            <Input className="text-xs" value={correlationId} onChange={(e) => setCorrelationId(e.target.value)} />
+          </Field>
+        </div>
+        <Field label="Custom properties" hint="One key=value per line.">
+          <Textarea
+            className="text-xs resize-none font-mono text-[11.5px]"
+            rows={2}
+            value={props}
+            onChange={(e) => setProps(e.target.value)}
+          />
+        </Field>
+        <div className="flex items-center gap-4">
+          <label className="flex items-center gap-2 text-xs">
+            Copies
+            <Input className="text-xs w-16" value={copies} onChange={(e) => setCopies(e.target.value)} />
+          </label>
+          <label className="flex items-center gap-2 text-xs">
+            <input type="checkbox" checked={scheduled} onChange={(e) => setScheduled(e.target.checked)} className="accent-[var(--azure)]" />
+            Schedule enqueue time
+          </label>
+          {scheduled && <Input type="datetime-local" className="text-xs w-auto" value={when} onChange={(e) => setWhen(e.target.value)} />}
+        </div>
+        {error && (
+          <MessageBar tone="error" icon={<AlertCircle size={15} />}>
+            {error}
+          </MessageBar>
+        )}
+      </div>
+      <div className="mt-5 flex justify-end gap-2">
+        <Button onClick={() => setOpen(false)}>Cancel</Button>
+        <Button variant="primary" loading={send.isPending} disabled={scheduled && !when} onClick={() => send.mutate()}>
+          {!send.isPending && <Send size={14} />} {send.isPending ? 'Sending…' : scheduled ? 'Schedule' : 'Send'}
+        </Button>
+      </div>
+    </Modal>
+  )
+}
+
+export function SendDialog(): ReactNode {
+  const open = useUi((s) => s.sendOpen)
+  const draft = useUi((s) => s.sendDraft)
+  return open ? <SendForm draft={draft} /> : null
+}
