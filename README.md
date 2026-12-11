@@ -1,3 +1,5 @@
+<img src="build/icon.svg" alt="" width="96" />
+
 # HyperBus Explorer
 
 A modern, open-source desktop app for browsing and managing **Azure Service Bus**: queues, topics, subscriptions and their dead-letter queues. Built with Electron, React and TypeScript, styled after the Azure portal.

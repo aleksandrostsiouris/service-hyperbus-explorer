@@ -15,6 +15,7 @@ import {
   Sun,
   X
 } from 'lucide-react'
+import { Logo } from '@renderer/components/logo'
 import { Button, Kbd } from '@renderer/components/ui/glass'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@renderer/components/ui/resizable'
 import { useDefaultLayout } from 'react-resizable-panels'
@@ -120,7 +121,10 @@ function TopBar(): ReactNode {
 
   return (
     <header className={cn('drag flex h-10 shrink-0 items-center gap-4 bg-[var(--top)] pl-4 text-white', mac ? 'pl-24' : 'pr-36')}>
-      <span className="text-[15px] font-semibold">HyperBus Explorer</span>
+      <span className="flex items-center gap-2 text-[15px] font-semibold">
+        <Logo className="size-6" />
+        HyperBus Explorer
+      </span>
       <ConnectionMenu />
       <button
         onClick={() => setPaletteOpen(true)}

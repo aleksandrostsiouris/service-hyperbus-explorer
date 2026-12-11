@@ -1,5 +1,6 @@
 import { join } from 'node:path'
 import { app, BrowserWindow, shell } from 'electron'
+import windowIcon from '../../build/icon.png?asset'
 import { closeAll } from './azure/pool'
 import { releaseAllSessions } from './azure/receive-sessions'
 import { evictAllReceivers } from './azure/receiver-cache'
@@ -15,6 +16,7 @@ function createWindow(): BrowserWindow {
     minHeight: 640,
     show: false,
     title: 'HyperBus Explorer',
+    icon: windowIcon,
     backgroundColor: '#1b1a19',
     titleBarStyle: 'hidden',
     ...(isMac ? { trafficLightPosition: { x: 16, y: 14 } } : { titleBarOverlay: { color: '#1b1a19', symbolColor: '#ffffff', height: 40 } }),

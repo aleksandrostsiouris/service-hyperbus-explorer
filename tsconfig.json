@@ -11,7 +11,7 @@
     "skipLibCheck": true,
     "isolatedModules": true,
     "verbatimModuleSyntax": true,
-    "types": ["node"],
+    "types": ["node", "electron-vite/node"],
     "paths": { "@renderer/*": ["./src/renderer/*"], "@shared/*": ["./src/shared/*"] }
   },
   "include": ["src", "electron.vite.config.ts"]

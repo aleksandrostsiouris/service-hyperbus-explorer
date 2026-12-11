@@ -9,7 +9,7 @@ win:
   target:
     - dir
     - nsis
-  signAndEditExecutable: false
+  icon: build/icon.ico
 nsis:
   artifactName: HyperBus-Explorer-Setup-${version}.${ext}
   oneClick: false
