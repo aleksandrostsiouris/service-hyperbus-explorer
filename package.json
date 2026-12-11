@@ -1,6 +1,6 @@
 {
   "name": "bus-explorer",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "HyperBus Explorer: a modern Azure Service Bus explorer",
   "main": "./out/main/index.js",
   "private": true,
