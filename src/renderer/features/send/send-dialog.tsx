@@ -19,12 +19,30 @@ function parseProps(text: string): Record<string, string> {
   return out
 }
 
-/** The form mounts only while the dialog is open, so clone-to-send drafts seed fresh state each time. */
-function SendForm({ draft }: { draft: SendDraft | null }): ReactNode {
+export interface SendTarget {
+  kind: 'queue' | 'topic'
+  name: string
+}
+
+/**
+ * Fields and buttons shared by the dialog and the graph's side pane. It mounts only while one of
+ * them is open, so clone-to-send drafts seed fresh state each time.
+ */
+export function SendForm({
+  draft,
+  target,
+  entityId,
+  closeOnSent
+}: {
+  draft: SendDraft | null
+  target: SendTarget
+  /** entity shown as busy while sending */
+  entityId: string | undefined
+  closeOnSent: boolean
+}): ReactNode {
   const setOpen = useUi((s) => s.setSendOpen)
   const notify = useUi((s) => s.notify)
   const connectionId = useUi((s) => s.connectionId)
-  const { entity } = useActiveTab()
   const qc = useQueryClient()
 
   const [body, setBody] = useState(draft?.body ?? '{\n  "hello": "service bus"\n}')
@@ -43,19 +61,12 @@ function SendForm({ draft }: { draft: SendDraft | null }): ReactNode {
   const [scheduled, setScheduled] = useState(false)
   const [when, setWhen] = useState('')
 
-  const target =
-    entity?.ref?.kind === 'subscription'
-      ? ({ kind: 'topic', name: entity.ref.topic } as const)
-      : entity?.ref
-        ? ({ kind: 'queue', name: entity.ref.name } as const)
-        : null
-
   const send = useMutation({
-    mutationKey: ['entity-op', entity?.id],
+    mutationKey: ['entity-op', entityId],
     mutationFn: () =>
       call('messages:send', {
         connectionId: connectionId as string,
-        target: target as NonNullable<typeof target>,
+        target,
         message: {
           body,
           ...(contentType ? { contentType } : {}),
@@ -68,18 +79,17 @@ function SendForm({ draft }: { draft: SendDraft | null }): ReactNode {
         ...(scheduled && when ? { scheduledEnqueueTimeUtc: new Date(when).toISOString() } : {})
       }),
     onSuccess: async (res) => {
-      notify(`${scheduled ? 'Scheduled' : 'Sent'} ${res.sent} message(s) to ${target?.name}`)
-      setOpen(false)
+      notify(`${scheduled ? 'Scheduled' : 'Sent'} ${res.sent} message(s) to ${target.name}`)
+      if (closeOnSent) setOpen(false)
       await qc.invalidateQueries({ queryKey: ['messages'] })
       await qc.invalidateQueries({ queryKey: ['entities'] })
     }
   })
 
-  if (!target) return null
   const error = send.error instanceof ApiError ? send.error.detail.message : send.error ? 'Unexpected error' : null
 
   return (
-    <Modal title="Send message" subtitle={`to ${target.name}${target.kind === 'topic' ? ' (topic)' : ''}`} onClose={() => setOpen(false)}>
+    <>
       <div className="mt-4 space-y-3">
         <Field label="Body">
           <Textarea
@@ -130,17 +140,36 @@ function SendForm({ draft }: { draft: SendDraft | null }): ReactNode {
         )}
       </div>
       <div className="mt-5 flex justify-end gap-2">
-        <Button onClick={() => setOpen(false)}>Cancel</Button>
+        {closeOnSent && <Button onClick={() => setOpen(false)}>Cancel</Button>}
         <Button variant="primary" loading={send.isPending} disabled={scheduled && !when} onClick={() => send.mutate()}>
           {!send.isPending && <Send size={14} />} {send.isPending ? 'Sending…' : scheduled ? 'Schedule' : 'Send'}
         </Button>
       </div>
-    </Modal>
+    </>
   )
 }
 
 export function SendDialog(): ReactNode {
   const open = useUi((s) => s.sendOpen)
   const draft = useUi((s) => s.sendDraft)
-  return open ? <SendForm draft={draft} /> : null
+  // on the topology graph the same form lives in a side pane instead
+  const graphOpen = useUi((s) => s.graphOpen)
+  return open && !graphOpen ? <EntitySendDialog draft={draft} /> : null
+}
+
+function EntitySendDialog({ draft }: { draft: SendDraft | null }): ReactNode {
+  const setOpen = useUi((s) => s.setSendOpen)
+  const { entity } = useActiveTab()
+  const target: SendTarget | null =
+    entity?.ref?.kind === 'subscription'
+      ? { kind: 'topic', name: entity.ref.topic }
+      : entity?.ref
+        ? { kind: 'queue', name: entity.ref.name }
+        : null
+  if (!target) return null
+  return (
+    <Modal title="Send message" subtitle={`to ${target.name}${target.kind === 'topic' ? ' (topic)' : ''}`} onClose={() => setOpen(false)}>
+      <SendForm draft={draft} target={target} entityId={entity?.id} closeOnSent />
+    </Modal>
+  )
 }

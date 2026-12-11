@@ -25,6 +25,7 @@ Core goals:
 - **Styling:** Tailwind CSS + shadcn/ui (Radix primitives), lucide-react icons
 - **Tables:** TanStack Table v8 + TanStack Virtual for virtualized rows
 - **Data fetching/cache:** TanStack Query
+- **Graph:** React Flow (`@xyflow/react`), lazy loaded, for the topology view
 - **State:** Zustand for UI state (selected entity, tabs, theme); no Redux
 - **Azure:** `@azure/service-bus` (data plane), `@azure/arm-servicebus` (namespace discovery), `@azure/arm-resources-subscriptions` (subscription listing), `@azure/msal-node` (Entra sign-in; tokens cached encrypted with Electron `safeStorage`)
 - **Forms/validation:** react-hook-form + zod
@@ -152,6 +153,7 @@ Status key (updated 2026-12-01): ✅ done · 🟡 UI mocked (look and feel only,
 - F2.2 Active / dead-letter / scheduled counts as badges ✅ (scheduled count only on real namespaces; deferred has no count API)
 - F2.3 Tree filter and "go to entity" (fuzzy, command palette) ✅
 - F2.4 Entity properties dialog (TTL, lock duration, max delivery, sessions, forwarding, subscription rules) ✅
+- F2.6 Topology graph: topics → subscriptions, auto-forwarding and subscription filters ✅ (forwarding not verified live; publishers/consumers from role assignments ⬜)
 - F2.5 Create / edit / delete queue, topic, subscription, rules ⬜ (post-MVP)
 
 ### F3. Message browsing
@@ -262,3 +264,4 @@ Out of scope for MVP: Relay, Notification Hubs, Event Hubs, Service Bus for Wind
 | 2026-12-02 | Motion is limited to transform/opacity at 100-200ms, never on virtualized rows, and is switchable (Settings → Animations, OS reduced-motion); the resizable group no longer remounts when the detail pane toggles                                                                                                              | Smooth feel without hurting performance; removes a scroll/selection reset                                                          |
 | 2026-12-02 | Peek receivers are cached per entity/sub-queue for 30s idle (`azure/receiver-cache.ts`), results no longer wait for a link detach, failed peeks retry once on a fresh receiver; pages are prefetched (tree hover, Dead-letter pivot hover, dead-letter page after the active page loads); emulator count peeks run in parallel | Dead-letter loading was dominated by link attach/detach round trips                                                                |
 | 2026-12-02 | Distribution: tag `vX.Y.Z` triggers `.github/workflows/release.yml` (Windows runner, NSIS installer, draft GitHub Release); `ci.yml` runs typecheck, lint and unit tests on PRs; installer name has no spaces (`HyperBus-Explorer-Setup-<version>.exe`); MIT license                                                           | Owner wants users to download the exe from GitHub                                                                                  |
+| 2026-12-11 | Topology view uses React Flow, lazy loaded; `entities:topology` returns links and filters only (counts come from the entity list). Layout is our own layered pass                                                                                                                                                              | Show how entities are wired. Service Bus does not track publishers or consumers, so none are drawn                                 |

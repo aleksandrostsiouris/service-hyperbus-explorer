@@ -8,6 +8,7 @@ import { discoverNamespaces } from '../azure/discovery'
 import { toAppError } from '../azure/errors'
 import { listEntities } from '../azure/entities'
 import { getEntityProperties } from '../azure/properties'
+import { getTopology } from '../azure/topology'
 import { peekPage, sendMessages, settleMessages } from '../azure/messages'
 import { closeClients, getClients } from '../azure/pool'
 import { evictConnectionReceivers } from '../azure/receiver-cache'
@@ -24,6 +25,7 @@ const countEntities = (list: EntityDto[]): number => list.reduce((n, e) => n + 1
 const connName = (id: string): string => connectionStore.list().find((c) => c.id === id)?.name ?? 'connection'
 
 const operations = new Map<string, AbortController>()
+const lastListed = new Map<string, number>()
 
 const handlers: Handlers = {
   'app:set-theme': (theme) => {
@@ -68,6 +70,7 @@ const handlers: Handlers = {
     connectionStore.remove(id)
   },
   'entities:list': ({ connectionId }) => listEntities(connectionId),
+  'entities:topology': ({ connectionId }) => getTopology(connectionId),
   'entities:properties': ({ connectionId, entity }) => getEntityProperties(connectionId, entity),
   'messages:peek': ({ connectionId, entity, subQueue, fromSequenceNumber, count }) =>
     peekPage(connectionId, entity, subQueue, fromSequenceNumber, count),
@@ -119,11 +122,21 @@ function describe(channel: IpcChannel, input: unknown, data: unknown): { categor
       return { category: 'connection', text: `Discovered ${(data as unknown[]).length} namespace(s)` }
     case 'connections:remove':
       return { category: 'connection', text: 'Removed a connection' }
-    case 'entities:list':
+    case 'entities:list': {
+      // the list is polled: only log when the number of entities changes
+      const id = i['connectionId'] as string
+      const total = countEntities(data as EntityDto[])
+      if (lastListed.get(id) === total) return null
+      lastListed.set(id, total)
+      return { category: 'entities', text: `Listed ${total} entities on ${connName(id)}` }
+    }
+    case 'entities:topology': {
+      const t = data as IpcResponses['entities:topology']
       return {
         category: 'entities',
-        text: `Listed ${countEntities(data as EntityDto[])} entities on ${connName(i['connectionId'] as string)}`
+        text: `Read topology of ${connName(i['connectionId'] as string)}: ${t.links.length} forwarding link(s)`
       }
+    }
     case 'messages:peek': {
       const page = data as IpcResponses['messages:peek']
       const from = i['fromSequenceNumber'] ? ` from #${String(i['fromSequenceNumber'])}` : ''

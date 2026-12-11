@@ -220,3 +220,11 @@ Principles: animate only `transform` and `opacity` (compositor-only), 100-200ms,
 ## 14. Perceived speed (revision 8)
 
 Message pages are prefetched so tabs open from cache: hovering a queue/subscription in the tree warms its active page, hovering a pivot warms that sub-queue, and a loaded active page quietly loads the dead-letter page when dead letters exist. Cached pages show instantly and refresh in the background (15s freshness), so skeletons appear only on a true first load.
+
+## Topology view
+
+Opened from "Topology graph" above the entity tree. Left-to-right layers, entity cards with counts, danger border when there are dead letters. Solid grey: topic to subscription. Dashed blue: forwarding. Dashed red: dead-letter forwarding. Clicking a queue or subscription opens it. A selector narrows to one queue or topic and what it connects to.
+
+Live arrivals: while the graph is open, counts are polled every 3s. Entities whose counts rose get a blue tint, a pulsing ring and "+N new" for 5s (subscription edges thicken too). Back (mouse button or Alt+Left) returns to the graph from any entity view. Subscriptions are indented 28px in the tree.
+
+Send pane: "Send message" in the graph header (or Ctrl+N) opens a right-hand pane with a queue/topic picker and the same form as the send dialog. It stays open after sending, and the graph refits when its width changes.

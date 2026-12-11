@@ -1,5 +1,6 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import {
+  ArrowLeft,
   Cable,
   ChevronRight,
   Info,
@@ -23,6 +24,7 @@ import { Skeleton } from '@renderer/components/ui/skeleton'
 import { Toaster } from '@renderer/components/ui/sonner'
 import { TooltipProvider } from '@renderer/components/ui/tooltip'
 import { ActivityConsole, useActivityFeed } from '@renderer/features/console/activity-console'
+import { GraphSkeleton } from '@renderer/features/topology/graph-skeleton'
 import { ConnectionDialog } from '@renderer/features/connections/connection-dialog'
 import { ConnectionMenu } from '@renderer/features/connections/connection-menu'
 import { CommandPalette } from '@renderer/features/settings/command-palette'
@@ -31,6 +33,7 @@ import { MessageTable } from '@renderer/features/messages/message-table'
 import { EntityPropertiesDialog } from '@renderer/features/namespaces/entity-properties'
 import { EntityTree } from '@renderer/features/namespaces/entity-tree'
 import { SendDialog } from '@renderer/features/send/send-dialog'
+import { SendPane } from '@renderer/features/topology/send-pane'
 import { useActiveTab, useConnections, useEntity } from '@renderer/hooks/use-data'
 import { cn } from '@renderer/lib/utils'
 import { SettingsDialog } from '@renderer/features/settings/settings-dialog'
@@ -38,6 +41,9 @@ import { useActivity } from '@renderer/stores/activity-store'
 import { useSettings } from '@renderer/stores/settings-store'
 import { call } from '@renderer/lib/api'
 import { useUi } from '@renderer/stores/ui-store'
+
+// React Flow is only loaded when the graph is first opened.
+const TopologyGraph = lazy(() => import('@renderer/features/topology/topology-graph'))
 
 const ICON = { queue: Inbox, topic: Radio, subscription: Layers }
 const THEME_ICON = { light: Sun, dark: Moon }
@@ -91,8 +97,30 @@ function useShortcuts(): void {
         s.setConnectOpen(false)
       }
     }
+    // "Back" to the topology graph: Alt+Left or the mouse back button.
+    // Works from any entity view, however it was opened.
+    const back = (e?: Event): void => {
+      const s = useUi.getState()
+      if (s.graphOpen || !s.connectionId || s.connectOpen || s.sendOpen) return
+      e?.preventDefault()
+      s.setGraphOpen(true)
+    }
+    const offBack = window.api?.onBack(() => back())
+    const onKeyBack = (e: KeyboardEvent): void => {
+      if ((e.altKey && e.key === 'ArrowLeft') || e.key === 'BrowserBack') back(e)
+    }
+    const onMouseBack = (e: MouseEvent): void => {
+      if (e.button === 3) back(e)
+    }
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    window.addEventListener('keydown', onKeyBack)
+    window.addEventListener('mouseup', onMouseBack)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('keydown', onKeyBack)
+      window.removeEventListener('mouseup', onMouseBack)
+      offBack?.()
+    }
   }, [])
 }
 
@@ -162,6 +190,7 @@ function EntityHeader(): ReactNode {
   const { data: connections } = useConnections()
   const { entity: e, hasTab } = useActiveTab()
   const [propsOpen, setPropsOpen] = useState(false)
+  const backToGraph = useUi((s) => s.backToGraph)
   if (!e) {
     return hasTab ? (
       <div aria-busy="true" className="space-y-2 px-5 pt-3 pb-2">
@@ -183,6 +212,15 @@ function EntityHeader(): ReactNode {
   return (
     <div className="px-5 pt-3 pb-2">
       <div className="flex items-center gap-1 text-xs text-azure">
+        {backToGraph && (
+          <button
+            title="Back to topology (Alt+Left)"
+            onClick={() => useUi.getState().setGraphOpen(true)}
+            className="squircle mr-2 flex h-5 items-center gap-1 rounded-md px-1.5 font-semibold hover:bg-[var(--glass-hover)]"
+          >
+            <ArrowLeft size={12} /> Topology
+          </button>
+        )}
         <span>Home</span>
         <ChevronRight size={11} className="text-muted" />
         <span>{ns}</span>
@@ -331,10 +369,13 @@ export default function App(): ReactNode {
   const { isSuccess, isLoading: connectionsLoading, data: connections } = useConnections()
   const noConnections = isSuccess && connections.length === 0
   const activeEntityId = useUi((s) => s.tabs[s.activeTab]?.entityId)
-  const showDetail = detailOpen && !noConnections
+  const graphOpen = useUi((s) => s.graphOpen)
+  const showDetail = detailOpen && !noConnections && !graphOpen
+  const sendOpen = useUi((s) => s.sendOpen)
+  const showSend = sendOpen && graphOpen && !noConnections && !!connectionId
   const layout = useDefaultLayout({
     id: 'bus-explorer',
-    panelIds: showDetail ? ['tree', 'main', 'detail'] : ['tree', 'main'],
+    panelIds: showDetail ? ['tree', 'main', 'detail'] : showSend ? ['tree', 'main', 'send'] : ['tree', 'main'],
     storage: localStorage
   })
 
@@ -363,6 +404,10 @@ export default function App(): ReactNode {
               <MainSkeleton />
             ) : noConnections || !connectionId ? (
               <Welcome />
+            ) : graphOpen ? (
+              <Suspense fallback={<GraphSkeleton />}>
+                <TopologyGraph key={connectionId} />
+              </Suspense>
             ) : (
               <>
                 <Tabs />
@@ -373,6 +418,14 @@ export default function App(): ReactNode {
               </>
             )}
           </ResizablePanel>
+          {showSend && (
+            <>
+              <ResizableHandle />
+              <ResizablePanel id="send" defaultSize="400px" minSize="320px" maxSize="640px" className="bg-[var(--surface)]">
+                <SendPane key={connectionId} />
+              </ResizablePanel>
+            </>
+          )}
           {showDetail && (
             <>
               <ResizableHandle />

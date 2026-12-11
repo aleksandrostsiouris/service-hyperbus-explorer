@@ -148,3 +148,19 @@ export interface DiscoveredNamespace {
   location: string
   sku: string
 }
+
+export interface TopologyLink {
+  /** entity ids as in EntityDto */
+  from: string
+  to: string
+  kind: 'forward' | 'forward-deadletter'
+}
+
+/** Wiring between entities. Service Bus does not know which applications publish or consume. */
+export interface TopologyDto {
+  links: TopologyLink[]
+  /** subscription id → filter expressions (the default "everything" rule is omitted) */
+  filters: Record<string, string[]>
+  /** some settings could not be read, so links or filters may be missing */
+  partial: boolean
+}

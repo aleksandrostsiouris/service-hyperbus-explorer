@@ -39,6 +39,11 @@ interface UiState {
   receiveMode: boolean
   detailOpen: boolean
   paletteOpen: boolean
+  graphOpen: boolean
+  /** the current entity was opened from the topology graph, so "back" returns there */
+  backToGraph: boolean
+  /** entity the graph is narrowed to; empty for the whole namespace */
+  graphScope: string
   sendOpen: boolean
   selectedSeq: string | null
   receive: ReceiveView | null
@@ -55,6 +60,8 @@ interface UiState {
   setReceiveMode: (on: boolean) => void
   setDetailOpen: (open: boolean) => void
   setPaletteOpen: (open: boolean) => void
+  setGraphOpen: (open: boolean) => void
+  setGraphScope: (entityId: string) => void
   setSendOpen: (open: boolean) => void
   cloneToSend: (draft: SendDraft) => void
   selectMessage: (seq: string | null) => void
@@ -75,6 +82,9 @@ export const useUi = create<UiState>((set, get) => ({
   receiveMode: false,
   detailOpen: false,
   paletteOpen: false,
+  graphOpen: false,
+  backToGraph: false,
+  graphScope: '',
   sendOpen: false,
   selectedSeq: null,
   receive: null,
@@ -94,28 +104,44 @@ export const useUi = create<UiState>((set, get) => ({
     get().releaseReceive()
     if (connectionId) localStorage.setItem(CONNECTION_KEY, connectionId)
     else localStorage.removeItem(CONNECTION_KEY)
-    set({ connectionId, tabs: [], activeTab: 0, selectedSeq: null, receiveMode: false })
+    set({
+      connectionId,
+      tabs: [],
+      activeTab: 0,
+      selectedSeq: null,
+      receiveMode: false,
+      backToGraph: false,
+      graphScope: '',
+      sendOpen: false,
+      sendDraft: null
+    })
   },
   setConnectOpen: (connectOpen) => set({ connectOpen }),
   openEntity: (entityId) => {
     get().releaseReceive()
-    const { tabs } = get()
+    const { tabs, graphOpen: backToGraph } = get()
+    if (backToGraph) set({ sendOpen: false, sendDraft: null })
     const existing = tabs.findIndex((t) => t.entityId === entityId)
     if (existing >= 0) {
-      set({ activeTab: existing, selectedSeq: null })
+      set({ activeTab: existing, selectedSeq: null, graphOpen: false, backToGraph })
       return
     }
-    set({ tabs: [...tabs, { entityId, subQueue: 'active' }], activeTab: tabs.length, selectedSeq: null })
+    set({ tabs: [...tabs, { entityId, subQueue: 'active' }], activeTab: tabs.length, selectedSeq: null, graphOpen: false, backToGraph })
   },
   closeTab: (index) => {
     get().releaseReceive()
     const { tabs, activeTab } = get()
     const next = tabs.filter((_, i) => i !== index)
-    set({ tabs: next, activeTab: Math.max(0, Math.min(activeTab > index ? activeTab - 1 : activeTab, next.length - 1)), selectedSeq: null })
+    set({
+      tabs: next,
+      activeTab: Math.max(0, Math.min(activeTab > index ? activeTab - 1 : activeTab, next.length - 1)),
+      selectedSeq: null,
+      backToGraph: false
+    })
   },
   setActiveTab: (activeTab) => {
     get().releaseReceive()
-    set({ activeTab, selectedSeq: null })
+    set({ activeTab, selectedSeq: null, graphOpen: false, backToGraph: false })
   },
   setSubQueue: (subQueue) => {
     get().releaseReceive()
@@ -126,6 +152,11 @@ export const useUi = create<UiState>((set, get) => ({
   },
   setReceiveMode: (receiveMode) => set({ receiveMode }),
   setDetailOpen: (detailOpen) => set({ detailOpen }),
+  setGraphOpen: (graphOpen) => {
+    if (graphOpen) get().releaseReceive()
+    set({ graphOpen, backToGraph: false })
+  },
+  setGraphScope: (graphScope) => set({ graphScope }),
   setPaletteOpen: (paletteOpen) => set({ paletteOpen }),
   setSendOpen: (sendOpen) => set({ sendOpen, ...(sendOpen ? {} : { sendDraft: null }) }),
   cloneToSend: (sendDraft) => set({ sendDraft, sendOpen: true }),

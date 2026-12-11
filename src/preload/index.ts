@@ -10,6 +10,11 @@ const api: AppApi = {
     ipcRenderer.on('activity:event', handler)
     return () => ipcRenderer.removeListener('activity:event', handler)
   },
+  onBack: (listener) => {
+    const handler = (): void => listener()
+    ipcRenderer.on('nav:back', handler)
+    return () => ipcRenderer.removeListener('nav:back', handler)
+  },
   onProgress: (listener) => {
     const handler = (_e: IpcRendererEvent, p: OperationProgress): void => listener(p)
     ipcRenderer.on('op:progress', handler)

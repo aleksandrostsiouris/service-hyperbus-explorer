@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { useIsFetching, useIsMutating } from '@tanstack/react-query'
-import { ChevronRight, Inbox, Layers, Radio, Search } from 'lucide-react'
+import { ChevronRight, Inbox, Layers, Radio, Search, Workflow } from 'lucide-react'
 import { Badge } from '@renderer/components/ui/glass'
 import { Skeleton } from '@renderer/components/ui/skeleton'
 import { Spinner } from '@renderer/components/ui/spinner'
@@ -22,7 +22,8 @@ function Row({ entity, depth, q }: { entity: EntityDto; depth: number; q: string
   const prefetch = usePrefetchMessages()
   const Icon = KIND_ICON[entity.kind]
   const hasChildren = entity.kind === 'topic'
-  const selected = activeEntity === entity.id
+  const graphOpen = useUi((s) => s.graphOpen)
+  const selected = !graphOpen && activeEntity === entity.id
   const connectionId = useUi((s) => s.connectionId)
   // Spinner while this entity is loading/refreshing messages or running an action (send, receive, settle, purge).
   const fetching = useIsFetching({ queryKey: ['messages', connectionId, entity.id] })
@@ -42,7 +43,7 @@ function Row({ entity, depth, q }: { entity: EntityDto; depth: number; q: string
           'squircle relative mx-2 flex h-8 cursor-default items-center gap-1.5 pr-2 hover:bg-[var(--glass-hover)]',
           selected && 'bg-[var(--glass-select)] hover:bg-[var(--glass-select)]'
         )}
-        style={{ paddingLeft: 8 + depth * 16, ['--r' as string]: '10px' }}
+        style={{ paddingLeft: 8 + depth * 28, ['--r' as string]: '10px' }}
       >
         {selected && <span className="bar-in absolute inset-y-2 left-0 w-[3px] rounded-full bg-azure" />}
         <ChevronRight
@@ -120,6 +121,8 @@ export function EntityTree(): ReactNode {
   const q = filter.trim().toLowerCase()
   const connectionId = useUi((s) => s.connectionId)
   const { data: connections } = useConnections()
+  const graphOpen = useUi((s) => s.graphOpen)
+  const setGraphOpen = useUi((s) => s.setGraphOpen)
   const { data, isLoading, error } = useEntities()
   const list = useMemo(() => (data ? (q ? data.filter((e) => matches(e, q)) : data) : []), [data, q])
   const queues = list.filter((e) => e.kind === 'queue')
@@ -142,6 +145,19 @@ export function EntityTree(): ReactNode {
             className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted"
           />
         </div>
+      </div>
+      <div className="px-3 pb-2">
+        <button
+          onClick={() => setGraphOpen(!graphOpen)}
+          aria-pressed={graphOpen}
+          className={cn(
+            'squircle flex h-8 w-full items-center gap-2 px-2.5 text-xs hover:bg-[var(--glass-hover)]',
+            graphOpen && 'bg-[var(--glass-select)] font-semibold hover:bg-[var(--glass-select)]'
+          )}
+        >
+          <Workflow size={15} strokeWidth={1.5} className={graphOpen ? 'text-azure' : 'text-muted'} />
+          Topology graph
+        </button>
       </div>
       <div role="tree" className="flex-1 overflow-auto pb-3">
         {isLoading && <TreeSkeleton />}

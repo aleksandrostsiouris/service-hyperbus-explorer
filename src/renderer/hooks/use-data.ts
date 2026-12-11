@@ -10,11 +10,13 @@ export function useConnections() {
 
 export function useEntities() {
   const connectionId = useUi((s) => s.connectionId)
+  const live = useUi((s) => s.graphOpen)
   return useQuery({
     queryKey: ['entities', connectionId],
     queryFn: () => call('entities:list', { connectionId: connectionId as string }),
     enabled: !!connectionId,
-    refetchInterval: 20_000
+    // the topology graph highlights arrivals, so it polls faster while open
+    refetchInterval: live ? 3_000 : 20_000
   })
 }
 

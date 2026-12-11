@@ -5,7 +5,7 @@ import { getClients } from './pool'
 const counts = (active: number, deadletter: number, scheduled: number): EntityCounts => ({ active, deadletter, scheduled })
 
 /** Names + approximate active counts from the emulator's raw feed (its list API is not SDK-compatible). */
-async function emulatorQueues(base: string): Promise<{ name: string }[]> {
+export async function emulatorQueues(base: string): Promise<{ name: string }[]> {
   const res = await fetch(`${base}/$Resources/Queues`, { signal: AbortSignal.timeout(8000) })
   if (!res.ok) throw new Error(`Management endpoint returned ${res.status}`)
   const xml = await res.text()

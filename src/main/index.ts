@@ -28,6 +28,9 @@ function createWindow(): BrowserWindow {
     }
   })
 
+  win.on('app-command', (_e, command) => {
+    if (command === 'browser-backward') win.webContents.send('nav:back')
+  })
   win.once('ready-to-show', () => win.show())
   win.webContents.setWindowOpenHandler(({ url }) => {
     void shell.openExternal(url)

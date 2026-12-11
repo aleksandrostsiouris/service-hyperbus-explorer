@@ -261,3 +261,26 @@ body {
   animation-iteration-count: 1 !important;
   transition-duration: 0.01ms !important;
 }
+
+/* New-message highlight on the topology graph (opacity/transform only; the static tint stays when motion is off). */
+@keyframes arrival-ring {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.07);
+  }
+}
+.arrival-ring {
+  animation: arrival-ring 1s ease-out 4;
+}
+@media (prefers-reduced-motion: reduce) {
+  .arrival-ring {
+    animation: none;
+  }
+}
+.no-motion .arrival-ring {
+  animation: none;
+}

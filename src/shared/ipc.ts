@@ -10,7 +10,8 @@ import type {
   PeekPage,
   ReceiveSession,
   Result,
-  SettleResult
+  SettleResult,
+  TopologyDto
 } from './types'
 
 /** Single source of truth for IPC channels. Requests are validated in main with these schemas. */
@@ -54,6 +55,7 @@ export const IpcSchemas = {
   'auth:sign-out': z.object({ accountId: z.string().min(1) }),
   'discovery:namespaces': z.object({ accountId: z.string().min(1) }),
   'entities:list': ConnectionIdSchema,
+  'entities:topology': ConnectionIdSchema,
   'entities:properties': ConnectionIdSchema.extend({ entity: EntityRefSchema }),
   'messages:peek': ConnectionIdSchema.extend({
     entity: EntityRefSchema,
@@ -121,6 +123,7 @@ export interface IpcResponses {
   'auth:sign-out': void
   'discovery:namespaces': DiscoveredNamespace[]
   'entities:list': EntityDto[]
+  'entities:topology': TopologyDto
   'entities:properties': EntityPropertiesDto
   'messages:peek': PeekPage
   'messages:send': { sent: number }
@@ -141,6 +144,8 @@ export interface AppApi {
   platform: NodeJS.Platform
   /** Subscribe to live activity entries pushed from main. Returns an unsubscribe function. */
   onActivity(listener: (entry: ActivityEntry) => void): () => void
+  /** The mouse or keyboard "back" button, as reported by the window. */
+  onBack(listener: () => void): () => void
   /** Subscribe to progress of bulk operations. */
   onProgress(listener: (progress: OperationProgress) => void): () => void
   invoke<C extends IpcChannel>(channel: C, request: IpcRequest<C>): Promise<Result<IpcResponses[C]>>
