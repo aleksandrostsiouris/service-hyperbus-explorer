@@ -1,0 +1,1071 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`toAsyncApi > matches the snapshot and parses, for the overview and each application 1`] = `
+"asyncapi: 3.0.0
+info:
+  title: CRM
+  version: 1.0.0
+defaultContentType: application/json
+servers:
+  serviceBus:
+    host: "{namespace}.servicebus.windows.net"
+    protocol: amqps
+    protocolVersion: "1.0"
+    variables:
+      namespace:
+        default: your-namespace
+        description: Azure Service Bus namespace name
+channels:
+  crm-events:
+    address: crm-events
+    servers:
+      - $ref: "#/servers/serviceBus"
+    messages:
+      OrderCreated:
+        $ref: "#/components/messages/OrderCreated"
+      OrderCancelled:
+        $ref: "#/components/messages/OrderCancelled"
+    x-servicebus:
+      defaultMessageTimeToLive: P14D
+      duplicateDetection: true
+      subscriptions:
+        - name: erp
+          maxDeliveryCount: 10
+          lockDuration: PT1M
+          requiresSession: false
+          deadLetterOnExpiry: true
+          rules:
+            - name: OrderCreated
+              type: correlation
+              subject: OrderCreated
+            - name: OrderCancelled
+              type: correlation
+              subject: OrderCancelled
+operations:
+  crm-events_send:
+    action: send
+    channel:
+      $ref: "#/channels/crm-events"
+    messages:
+      - $ref: "#/channels/crm-events/messages/OrderCreated"
+      - $ref: "#/channels/crm-events/messages/OrderCancelled"
+    x-application: crm-events
+  erp_receive_crm-events:
+    action: receive
+    channel:
+      $ref: "#/channels/crm-events"
+    messages:
+      - $ref: "#/channels/crm-events/messages/OrderCreated"
+      - $ref: "#/channels/crm-events/messages/OrderCancelled"
+    x-application: erp
+    x-servicebus:
+      subscription: erp
+components:
+  messages:
+    OrderCreated:
+      name: OrderCreated
+      title: OrderCreated
+      headers:
+        type: object
+        properties:
+          messageId:
+            type: string
+          subject:
+            type: string
+            const: OrderCreated
+        required:
+          - subject
+      payload:
+        $ref: "#/components/schemas/OrderCreated"
+    OrderCancelled:
+      name: OrderCancelled
+      title: OrderCancelled
+      headers:
+        type: object
+        properties:
+          messageId:
+            type: string
+          subject:
+            type: string
+            const: OrderCancelled
+        required:
+          - subject
+      payload:
+        $ref: "#/components/schemas/OrderCancelled"
+  schemas:
+    OrderCreated:
+      type: object
+      properties:
+        orderId:
+          type: string
+    OrderCancelled:
+      type: object
+"
+`;
+
+exports[`toAsyncApi > parses with 50 rules and special characters 1`] = `
+"asyncapi: 3.0.0
+info:
+  title: |-
+    Awkward: "names" # {x}
+    second line
+  version: 1.0.0
+defaultContentType: application/json
+servers:
+  serviceBus:
+    host: "{namespace}.servicebus.windows.net"
+    protocol: amqps
+    protocolVersion: "1.0"
+    variables:
+      namespace:
+        default: your-namespace
+        description: Azure Service Bus namespace name
+channels:
+  crm-events:
+    address: crm-events
+    servers:
+      - $ref: "#/servers/serviceBus"
+    messages:
+      OrderCreated:
+        $ref: "#/components/messages/OrderCreated"
+      OrderCancelled:
+        $ref: "#/components/messages/OrderCancelled"
+    x-servicebus:
+      defaultMessageTimeToLive: P14D
+      duplicateDetection: true
+      subscriptions:
+        - name: erp
+          maxDeliveryCount: 10
+          lockDuration: PT1M
+          requiresSession: false
+          deadLetterOnExpiry: true
+          rules:
+            - name: OrderCreated
+              type: correlation
+              subject: OrderCreated
+            - name: OrderCancelled
+              type: correlation
+              subject: OrderCancelled
+        - name: all.of_them
+          maxDeliveryCount: 10
+          lockDuration: PT1M
+          requiresSession: false
+          deadLetterOnExpiry: true
+          rules:
+            - name: rule-0
+              type: correlation
+              subject: Subject0
+            - name: rule-1
+              type: correlation
+              subject: Subject1
+            - name: rule-2
+              type: correlation
+              subject: Subject2
+            - name: rule-3
+              type: correlation
+              subject: Subject3
+            - name: rule-4
+              type: correlation
+              subject: Subject4
+            - name: rule-5
+              type: correlation
+              subject: Subject5
+            - name: rule-6
+              type: correlation
+              subject: Subject6
+            - name: rule-7
+              type: correlation
+              subject: Subject7
+            - name: rule-8
+              type: correlation
+              subject: Subject8
+            - name: rule-9
+              type: correlation
+              subject: Subject9
+            - name: rule-10
+              type: correlation
+              subject: Subject10
+            - name: rule-11
+              type: correlation
+              subject: Subject11
+            - name: rule-12
+              type: correlation
+              subject: Subject12
+            - name: rule-13
+              type: correlation
+              subject: Subject13
+            - name: rule-14
+              type: correlation
+              subject: Subject14
+            - name: rule-15
+              type: correlation
+              subject: Subject15
+            - name: rule-16
+              type: correlation
+              subject: Subject16
+            - name: rule-17
+              type: correlation
+              subject: Subject17
+            - name: rule-18
+              type: correlation
+              subject: Subject18
+            - name: rule-19
+              type: correlation
+              subject: Subject19
+            - name: rule-20
+              type: correlation
+              subject: Subject20
+            - name: rule-21
+              type: correlation
+              subject: Subject21
+            - name: rule-22
+              type: correlation
+              subject: Subject22
+            - name: rule-23
+              type: correlation
+              subject: Subject23
+            - name: rule-24
+              type: correlation
+              subject: Subject24
+            - name: rule-25
+              type: correlation
+              subject: Subject25
+            - name: rule-26
+              type: correlation
+              subject: Subject26
+            - name: rule-27
+              type: correlation
+              subject: Subject27
+            - name: rule-28
+              type: correlation
+              subject: Subject28
+            - name: rule-29
+              type: correlation
+              subject: Subject29
+            - name: rule-30
+              type: correlation
+              subject: Subject30
+            - name: rule-31
+              type: correlation
+              subject: Subject31
+            - name: rule-32
+              type: correlation
+              subject: Subject32
+            - name: rule-33
+              type: correlation
+              subject: Subject33
+            - name: rule-34
+              type: correlation
+              subject: Subject34
+            - name: rule-35
+              type: correlation
+              subject: Subject35
+            - name: rule-36
+              type: correlation
+              subject: Subject36
+            - name: rule-37
+              type: correlation
+              subject: Subject37
+            - name: rule-38
+              type: correlation
+              subject: Subject38
+            - name: rule-39
+              type: correlation
+              subject: Subject39
+            - name: rule-40
+              type: correlation
+              subject: Subject40
+            - name: rule-41
+              type: correlation
+              subject: Subject41
+            - name: rule-42
+              type: correlation
+              subject: Subject42
+            - name: rule-43
+              type: correlation
+              subject: Subject43
+            - name: rule-44
+              type: correlation
+              subject: Subject44
+            - name: rule-45
+              type: correlation
+              subject: Subject45
+            - name: rule-46
+              type: correlation
+              subject: Subject46
+            - name: rule-47
+              type: correlation
+              subject: Subject47
+            - name: quotes
+              type: sql
+              expression: |-
+                note = 'it''s \${not} interpolated' AND path = 'a\\b'
+                AND 1=1
+            - name: props
+              type: correlation
+              properties:
+                we'ird \${key}: 'tab	here "quoted" # : { }'
+operations:
+  crm-events_send:
+    action: send
+    channel:
+      $ref: "#/channels/crm-events"
+    messages:
+      - $ref: "#/channels/crm-events/messages/OrderCreated"
+      - $ref: "#/channels/crm-events/messages/OrderCancelled"
+    x-application: crm-events
+  erp_receive_crm-events:
+    action: receive
+    channel:
+      $ref: "#/channels/crm-events"
+    messages:
+      - $ref: "#/channels/crm-events/messages/OrderCreated"
+      - $ref: "#/channels/crm-events/messages/OrderCancelled"
+    x-application: erp
+    x-servicebus:
+      subscription: erp
+  all_of_them_receive_crm-events:
+    action: receive
+    channel:
+      $ref: "#/channels/crm-events"
+    messages:
+      - $ref: "#/channels/crm-events/messages/OrderCreated"
+      - $ref: "#/channels/crm-events/messages/OrderCancelled"
+    x-application: all.of_them
+    x-servicebus:
+      subscription: all.of_them
+components:
+  messages:
+    OrderCreated:
+      name: OrderCreated
+      title: OrderCreated
+      headers:
+        type: object
+        properties:
+          messageId:
+            type: string
+          subject:
+            type: string
+            const: OrderCreated
+        required:
+          - subject
+      payload:
+        $ref: "#/components/schemas/OrderCreated"
+    OrderCancelled:
+      name: OrderCancelled
+      title: OrderCancelled
+      headers:
+        type: object
+        properties:
+          messageId:
+            type: string
+          subject:
+            type: string
+            const: OrderCancelled
+        required:
+          - subject
+      payload:
+        $ref: "#/components/schemas/OrderCancelled"
+  schemas:
+    OrderCreated:
+      type: object
+      properties:
+        orderId:
+          type: string
+    OrderCancelled:
+      type: object
+"
+`;
+
+exports[`toBicep > is deterministic with 50 rules and special characters 1`] = `
+"// Awkward: "names" # {x} second line: generated by HyperBus Explorer
+// Redeploying does not delete topics, subscriptions or rules that were removed from the design.
+
+@description('Name of the Service Bus namespace')
+param namespaceName string
+
+resource serviceBus 'Microsoft.ServiceBus/namespaces@2024-01-01' existing = {
+  name: namespaceName
+}
+
+resource topic_crm_events 'Microsoft.ServiceBus/namespaces/topics@2024-01-01' = {
+  parent: serviceBus
+  name: 'crm-events'
+  properties: {
+    defaultMessageTimeToLive: 'P14D'
+    requiresDuplicateDetection: true
+  }
+}
+
+resource sub_crm_events_erp 'Microsoft.ServiceBus/namespaces/topics/subscriptions@2024-01-01' = {
+  parent: topic_crm_events
+  name: 'erp'
+  properties: {
+    maxDeliveryCount: 10
+    lockDuration: 'PT1M'
+    requiresSession: false
+    deadLetteringOnMessageExpiration: true
+  }
+}
+
+// Rule "OrderCreated" is deployed as $Default: Azure creates a match-everything $Default rule
+// on every new subscription, and reusing its name replaces it.
+resource rule_crm_events_erp_OrderCreated 'Microsoft.ServiceBus/namespaces/topics/subscriptions/rules@2024-01-01' = {
+  parent: sub_crm_events_erp
+  name: '$Default'
+  properties: {
+    filterType: 'CorrelationFilter'
+    correlationFilter: {
+      label: 'OrderCreated'
+    }
+  }
+}
+
+resource rule_crm_events_erp_OrderCancelled 'Microsoft.ServiceBus/namespaces/topics/subscriptions/rules@2024-01-01' = {
+  parent: sub_crm_events_erp
+  name: 'OrderCancelled'
+  properties: {
+    filterType: 'CorrelationFilter'
+    correlationFilter: {
+      label: 'OrderCancelled'
+    }
+  }
+}
+
+resource sub_crm_events_all_of_them 'Microsoft.ServiceBus/namespaces/topics/subscriptions@2024-01-01' = {
+  parent: topic_crm_events
+  name: 'all.of_them'
+  properties: {
+    maxDeliveryCount: 10
+    lockDuration: 'PT1M'
+    requiresSession: false
+    deadLetteringOnMessageExpiration: true
+  }
+}
+
+// Rule "rule-0" is deployed as $Default: Azure creates a match-everything $Default rule
+// on every new subscription, and reusing its name replaces it.
+resource rule_crm_events_all_of_them_rule_0 'Microsoft.ServiceBus/namespaces/topics/subscriptions/rules@2024-01-01' = {
+  parent: sub_crm_events_all_of_them
+  name: '$Default'
+  properties: {
+    filterType: 'CorrelationFilter'
+    correlationFilter: {
+      label: 'Subject0'
+    }
+  }
+}
+
+resource rule_crm_events_all_of_them_rule_1 'Microsoft.ServiceBus/namespaces/topics/subscriptions/rules@2024-01-01' = {
+  parent: sub_crm_events_all_of_them
+  name: 'rule-1'
+  properties: {
+    filterType: 'CorrelationFilter'
+    correlationFilter: {
+      label: 'Subject1'
+    }
+  }
+}
+
+resource rule_crm_events_all_of_them_rule_2 'Microsoft.ServiceBus/namespaces/topics/subscriptions/rules@2024-01-01' = {
+  parent: sub_crm_events_all_of_them
+  name: 'rule-2'
+  properties: {
+    filterType: 'CorrelationFilter'
+    correlationFilter: {
+      label: 'Subject2'
+    }
+  }
+}
+
+resource rule_crm_events_all_of_them_rule_3 'Microsoft.ServiceBus/namespaces/topics/subscriptions/rules@2024-01-01' = {
+  parent: sub_crm_events_all_of_them
+  name: 'rule-3'
+  properties: {
+    filterType: 'CorrelationFilter'
+    correlationFilter: {
+      label: 'Subject3'
+    }
+  }
+}
+
+resource rule_crm_events_all_of_them_rule_4 'Microsoft.ServiceBus/namespaces/topics/subscriptions/rules@2024-01-01' = {
+  parent: sub_crm_events_all_of_them
+  name: 'rule-4'
+  properties: {
+    filterType: 'CorrelationFilter'
+    correlationFilter: {
+      label: 'Subject4'
+    }
+  }
+}
+
+resource rule_crm_events_all_of_them_rule_5 'Microsoft.ServiceBus/namespaces/topics/subscriptions/rules@2024-01-01' = {
+  parent: sub_crm_events_all_of_them
+  name: 'rule-5'
+  properties: {
+    filterType: 'CorrelationFilter'
+    correlationFilter: {
+      label: 'Subject5'
+    }
+  }
+}
+
+resource rule_crm_events_all_of_them_rule_6 'Microsoft.ServiceBus/namespaces/topics/subscriptions/rules@2024-01-01' = {
+  parent: sub_crm_events_all_of_them
+  name: 'rule-6'
+  properties: {
+    filterType: 'CorrelationFilter'
+    correlationFilter: {
+      label: 'Subject6'
+    }
+  }
+}
+
+resource rule_crm_events_all_of_them_rule_7 'Microsoft.ServiceBus/namespaces/topics/subscriptions/rules@2024-01-01' = {
+  parent: sub_crm_events_all_of_them
+  name: 'rule-7'
+  properties: {
+    filterType: 'CorrelationFilter'
+    correlationFilter: {
+      label: 'Subject7'
+    }
+  }
+}
+
+resource rule_crm_events_all_of_them_rule_8 'Microsoft.ServiceBus/namespaces/topics/subscriptions/rules@2024-01-01' = {
+  parent: sub_crm_events_all_of_them
+  name: 'rule-8'
+  properties: {
+    filterType: 'CorrelationFilter'
+    correlationFilter: {
+      label: 'Subject8'
+    }
+  }
+}
+
+resource rule_crm_events_all_of_them_rule_9 'Microsoft.ServiceBus/namespaces/topics/subscriptions/rules@2024-01-01' = {
+  parent: sub_crm_events_all_of_them
+  name: 'rule-9'
+  properties: {
+    filterType: 'CorrelationFilter'
+    correlationFilter: {
+      label: 'Subject9'
+    }
+  }
+}
+
+resource rule_crm_events_all_of_them_rule_10 'Microsoft.ServiceBus/namespaces/topics/subscriptions/rules@2024-01-01' = {
+  parent: sub_crm_events_all_of_them
+  name: 'rule-10'
+  properties: {
+    filterType: 'CorrelationFilter'
+    correlationFilter: {
+      label: 'Subject10'
+    }
+  }
+}
+
+resource rule_crm_events_all_of_them_rule_11 'Microsoft.ServiceBus/namespaces/topics/subscriptions/rules@2024-01-01' = {
+  parent: sub_crm_events_all_of_them
+  name: 'rule-11'
+  properties: {
+    filterType: 'CorrelationFilter'
+    correlationFilter: {
+      label: 'Subject11'
+    }
+  }
+}
+
+resource rule_crm_events_all_of_them_rule_12 'Microsoft.ServiceBus/namespaces/topics/subscriptions/rules@2024-01-01' = {
+  parent: sub_crm_events_all_of_them
+  name: 'rule-12'
+  properties: {
+    filterType: 'CorrelationFilter'
+    correlationFilter: {
+      label: 'Subject12'
+    }
+  }
+}
+
+resource rule_crm_events_all_of_them_rule_13 'Microsoft.ServiceBus/namespaces/topics/subscriptions/rules@2024-01-01' = {
+  parent: sub_crm_events_all_of_them
+  name: 'rule-13'
+  properties: {
+    filterType: 'CorrelationFilter'
+    correlationFilter: {
+      label: 'Subject13'
+    }
+  }
+}
+
+resource rule_crm_events_all_of_them_rule_14 'Microsoft.ServiceBus/namespaces/topics/subscriptions/rules@2024-01-01' = {
+  parent: sub_crm_events_all_of_them
+  name: 'rule-14'
+  properties: {
+    filterType: 'CorrelationFilter'
+    correlationFilter: {
+      label: 'Subject14'
+    }
+  }
+}
+
+resource rule_crm_events_all_of_them_rule_15 'Microsoft.ServiceBus/namespaces/topics/subscriptions/rules@2024-01-01' = {
+  parent: sub_crm_events_all_of_them
+  name: 'rule-15'
+  properties: {
+    filterType: 'CorrelationFilter'
+    correlationFilter: {
+      label: 'Subject15'
+    }
+  }
+}
+
+resource rule_crm_events_all_of_them_rule_16 'Microsoft.ServiceBus/namespaces/topics/subscriptions/rules@2024-01-01' = {
+  parent: sub_crm_events_all_of_them
+  name: 'rule-16'
+  properties: {
+    filterType: 'CorrelationFilter'
+    correlationFilter: {
+      label: 'Subject16'
+    }
+  }
+}
+
+resource rule_crm_events_all_of_them_rule_17 'Microsoft.ServiceBus/namespaces/topics/subscriptions/rules@2024-01-01' = {
+  parent: sub_crm_events_all_of_them
+  name: 'rule-17'
+  properties: {
+    filterType: 'CorrelationFilter'
+    correlationFilter: {
+      label: 'Subject17'
+    }
+  }
+}
+
+resource rule_crm_events_all_of_them_rule_18 'Microsoft.ServiceBus/namespaces/topics/subscriptions/rules@2024-01-01' = {
+  parent: sub_crm_events_all_of_them
+  name: 'rule-18'
+  properties: {
+    filterType: 'CorrelationFilter'
+    correlationFilter: {
+      label: 'Subject18'
+    }
+  }
+}
+
+resource rule_crm_events_all_of_them_rule_19 'Microsoft.ServiceBus/namespaces/topics/subscriptions/rules@2024-01-01' = {
+  parent: sub_crm_events_all_of_them
+  name: 'rule-19'
+  properties: {
+    filterType: 'CorrelationFilter'
+    correlationFilter: {
+      label: 'Subject19'
+    }
+  }
+}
+
+resource rule_crm_events_all_of_them_rule_20 'Microsoft.ServiceBus/namespaces/topics/subscriptions/rules@2024-01-01' = {
+  parent: sub_crm_events_all_of_them
+  name: 'rule-20'
+  properties: {
+    filterType: 'CorrelationFilter'
+    correlationFilter: {
+      label: 'Subject20'
+    }
+  }
+}
+
+resource rule_crm_events_all_of_them_rule_21 'Microsoft.ServiceBus/namespaces/topics/subscriptions/rules@2024-01-01' = {
+  parent: sub_crm_events_all_of_them
+  name: 'rule-21'
+  properties: {
+    filterType: 'CorrelationFilter'
+    correlationFilter: {
+      label: 'Subject21'
+    }
+  }
+}
+
+resource rule_crm_events_all_of_them_rule_22 'Microsoft.ServiceBus/namespaces/topics/subscriptions/rules@2024-01-01' = {
+  parent: sub_crm_events_all_of_them
+  name: 'rule-22'
+  properties: {
+    filterType: 'CorrelationFilter'
+    correlationFilter: {
+      label: 'Subject22'
+    }
+  }
+}
+
+resource rule_crm_events_all_of_them_rule_23 'Microsoft.ServiceBus/namespaces/topics/subscriptions/rules@2024-01-01' = {
+  parent: sub_crm_events_all_of_them
+  name: 'rule-23'
+  properties: {
+    filterType: 'CorrelationFilter'
+    correlationFilter: {
+      label: 'Subject23'
+    }
+  }
+}
+
+resource rule_crm_events_all_of_them_rule_24 'Microsoft.ServiceBus/namespaces/topics/subscriptions/rules@2024-01-01' = {
+  parent: sub_crm_events_all_of_them
+  name: 'rule-24'
+  properties: {
+    filterType: 'CorrelationFilter'
+    correlationFilter: {
+      label: 'Subject24'
+    }
+  }
+}
+
+resource rule_crm_events_all_of_them_rule_25 'Microsoft.ServiceBus/namespaces/topics/subscriptions/rules@2024-01-01' = {
+  parent: sub_crm_events_all_of_them
+  name: 'rule-25'
+  properties: {
+    filterType: 'CorrelationFilter'
+    correlationFilter: {
+      label: 'Subject25'
+    }
+  }
+}
+
+resource rule_crm_events_all_of_them_rule_26 'Microsoft.ServiceBus/namespaces/topics/subscriptions/rules@2024-01-01' = {
+  parent: sub_crm_events_all_of_them
+  name: 'rule-26'
+  properties: {
+    filterType: 'CorrelationFilter'
+    correlationFilter: {
+      label: 'Subject26'
+    }
+  }
+}
+
+resource rule_crm_events_all_of_them_rule_27 'Microsoft.ServiceBus/namespaces/topics/subscriptions/rules@2024-01-01' = {
+  parent: sub_crm_events_all_of_them
+  name: 'rule-27'
+  properties: {
+    filterType: 'CorrelationFilter'
+    correlationFilter: {
+      label: 'Subject27'
+    }
+  }
+}
+
+resource rule_crm_events_all_of_them_rule_28 'Microsoft.ServiceBus/namespaces/topics/subscriptions/rules@2024-01-01' = {
+  parent: sub_crm_events_all_of_them
+  name: 'rule-28'
+  properties: {
+    filterType: 'CorrelationFilter'
+    correlationFilter: {
+      label: 'Subject28'
+    }
+  }
+}
+
+resource rule_crm_events_all_of_them_rule_29 'Microsoft.ServiceBus/namespaces/topics/subscriptions/rules@2024-01-01' = {
+  parent: sub_crm_events_all_of_them
+  name: 'rule-29'
+  properties: {
+    filterType: 'CorrelationFilter'
+    correlationFilter: {
+      label: 'Subject29'
+    }
+  }
+}
+
+resource rule_crm_events_all_of_them_rule_30 'Microsoft.ServiceBus/namespaces/topics/subscriptions/rules@2024-01-01' = {
+  parent: sub_crm_events_all_of_them
+  name: 'rule-30'
+  properties: {
+    filterType: 'CorrelationFilter'
+    correlationFilter: {
+      label: 'Subject30'
+    }
+  }
+}
+
+resource rule_crm_events_all_of_them_rule_31 'Microsoft.ServiceBus/namespaces/topics/subscriptions/rules@2024-01-01' = {
+  parent: sub_crm_events_all_of_them
+  name: 'rule-31'
+  properties: {
+    filterType: 'CorrelationFilter'
+    correlationFilter: {
+      label: 'Subject31'
+    }
+  }
+}
+
+resource rule_crm_events_all_of_them_rule_32 'Microsoft.ServiceBus/namespaces/topics/subscriptions/rules@2024-01-01' = {
+  parent: sub_crm_events_all_of_them
+  name: 'rule-32'
+  properties: {
+    filterType: 'CorrelationFilter'
+    correlationFilter: {
+      label: 'Subject32'
+    }
+  }
+}
+
+resource rule_crm_events_all_of_them_rule_33 'Microsoft.ServiceBus/namespaces/topics/subscriptions/rules@2024-01-01' = {
+  parent: sub_crm_events_all_of_them
+  name: 'rule-33'
+  properties: {
+    filterType: 'CorrelationFilter'
+    correlationFilter: {
+      label: 'Subject33'
+    }
+  }
+}
+
+resource rule_crm_events_all_of_them_rule_34 'Microsoft.ServiceBus/namespaces/topics/subscriptions/rules@2024-01-01' = {
+  parent: sub_crm_events_all_of_them
+  name: 'rule-34'
+  properties: {
+    filterType: 'CorrelationFilter'
+    correlationFilter: {
+      label: 'Subject34'
+    }
+  }
+}
+
+resource rule_crm_events_all_of_them_rule_35 'Microsoft.ServiceBus/namespaces/topics/subscriptions/rules@2024-01-01' = {
+  parent: sub_crm_events_all_of_them
+  name: 'rule-35'
+  properties: {
+    filterType: 'CorrelationFilter'
+    correlationFilter: {
+      label: 'Subject35'
+    }
+  }
+}
+
+resource rule_crm_events_all_of_them_rule_36 'Microsoft.ServiceBus/namespaces/topics/subscriptions/rules@2024-01-01' = {
+  parent: sub_crm_events_all_of_them
+  name: 'rule-36'
+  properties: {
+    filterType: 'CorrelationFilter'
+    correlationFilter: {
+      label: 'Subject36'
+    }
+  }
+}
+
+resource rule_crm_events_all_of_them_rule_37 'Microsoft.ServiceBus/namespaces/topics/subscriptions/rules@2024-01-01' = {
+  parent: sub_crm_events_all_of_them
+  name: 'rule-37'
+  properties: {
+    filterType: 'CorrelationFilter'
+    correlationFilter: {
+      label: 'Subject37'
+    }
+  }
+}
+
+resource rule_crm_events_all_of_them_rule_38 'Microsoft.ServiceBus/namespaces/topics/subscriptions/rules@2024-01-01' = {
+  parent: sub_crm_events_all_of_them
+  name: 'rule-38'
+  properties: {
+    filterType: 'CorrelationFilter'
+    correlationFilter: {
+      label: 'Subject38'
+    }
+  }
+}
+
+resource rule_crm_events_all_of_them_rule_39 'Microsoft.ServiceBus/namespaces/topics/subscriptions/rules@2024-01-01' = {
+  parent: sub_crm_events_all_of_them
+  name: 'rule-39'
+  properties: {
+    filterType: 'CorrelationFilter'
+    correlationFilter: {
+      label: 'Subject39'
+    }
+  }
+}
+
+resource rule_crm_events_all_of_them_rule_40 'Microsoft.ServiceBus/namespaces/topics/subscriptions/rules@2024-01-01' = {
+  parent: sub_crm_events_all_of_them
+  name: 'rule-40'
+  properties: {
+    filterType: 'CorrelationFilter'
+    correlationFilter: {
+      label: 'Subject40'
+    }
+  }
+}
+
+resource rule_crm_events_all_of_them_rule_41 'Microsoft.ServiceBus/namespaces/topics/subscriptions/rules@2024-01-01' = {
+  parent: sub_crm_events_all_of_them
+  name: 'rule-41'
+  properties: {
+    filterType: 'CorrelationFilter'
+    correlationFilter: {
+      label: 'Subject41'
+    }
+  }
+}
+
+resource rule_crm_events_all_of_them_rule_42 'Microsoft.ServiceBus/namespaces/topics/subscriptions/rules@2024-01-01' = {
+  parent: sub_crm_events_all_of_them
+  name: 'rule-42'
+  properties: {
+    filterType: 'CorrelationFilter'
+    correlationFilter: {
+      label: 'Subject42'
+    }
+  }
+}
+
+resource rule_crm_events_all_of_them_rule_43 'Microsoft.ServiceBus/namespaces/topics/subscriptions/rules@2024-01-01' = {
+  parent: sub_crm_events_all_of_them
+  name: 'rule-43'
+  properties: {
+    filterType: 'CorrelationFilter'
+    correlationFilter: {
+      label: 'Subject43'
+    }
+  }
+}
+
+resource rule_crm_events_all_of_them_rule_44 'Microsoft.ServiceBus/namespaces/topics/subscriptions/rules@2024-01-01' = {
+  parent: sub_crm_events_all_of_them
+  name: 'rule-44'
+  properties: {
+    filterType: 'CorrelationFilter'
+    correlationFilter: {
+      label: 'Subject44'
+    }
+  }
+}
+
+resource rule_crm_events_all_of_them_rule_45 'Microsoft.ServiceBus/namespaces/topics/subscriptions/rules@2024-01-01' = {
+  parent: sub_crm_events_all_of_them
+  name: 'rule-45'
+  properties: {
+    filterType: 'CorrelationFilter'
+    correlationFilter: {
+      label: 'Subject45'
+    }
+  }
+}
+
+resource rule_crm_events_all_of_them_rule_46 'Microsoft.ServiceBus/namespaces/topics/subscriptions/rules@2024-01-01' = {
+  parent: sub_crm_events_all_of_them
+  name: 'rule-46'
+  properties: {
+    filterType: 'CorrelationFilter'
+    correlationFilter: {
+      label: 'Subject46'
+    }
+  }
+}
+
+resource rule_crm_events_all_of_them_rule_47 'Microsoft.ServiceBus/namespaces/topics/subscriptions/rules@2024-01-01' = {
+  parent: sub_crm_events_all_of_them
+  name: 'rule-47'
+  properties: {
+    filterType: 'CorrelationFilter'
+    correlationFilter: {
+      label: 'Subject47'
+    }
+  }
+}
+
+resource rule_crm_events_all_of_them_quotes 'Microsoft.ServiceBus/namespaces/topics/subscriptions/rules@2024-01-01' = {
+  parent: sub_crm_events_all_of_them
+  name: 'quotes'
+  properties: {
+    filterType: 'SqlFilter'
+    sqlFilter: {
+      sqlExpression: 'note = \\'it\\'\\'s \\\${not} interpolated\\' AND path = \\'a\\\\b\\'\\nAND 1=1'
+    }
+  }
+}
+
+resource rule_crm_events_all_of_them_props 'Microsoft.ServiceBus/namespaces/topics/subscriptions/rules@2024-01-01' = {
+  parent: sub_crm_events_all_of_them
+  name: 'props'
+  properties: {
+    filterType: 'CorrelationFilter'
+    correlationFilter: {
+      properties: {
+        'we\\'ird \\\${key}': 'tab\\there "quoted" # : { }'
+      }
+    }
+  }
+}
+"
+`;
+
+exports[`toBicep > names the first rule $Default only 1`] = `
+"// CRM: generated by HyperBus Explorer
+// Redeploying does not delete topics, subscriptions or rules that were removed from the design.
+
+@description('Name of the Service Bus namespace')
+param namespaceName string
+
+@description('Location of the namespace')
+param location string = resourceGroup().location
+
+@allowed([
+  'Standard'
+  'Premium'
+])
+param skuName string = 'Standard'
+
+resource serviceBus 'Microsoft.ServiceBus/namespaces@2024-01-01' = {
+  name: namespaceName
+  location: location
+  sku: {
+    name: skuName
+    tier: skuName
+  }
+}
+
+resource topic_crm_events 'Microsoft.ServiceBus/namespaces/topics@2024-01-01' = {
+  parent: serviceBus
+  name: 'crm-events'
+  properties: {
+    defaultMessageTimeToLive: 'P14D'
+    requiresDuplicateDetection: true
+  }
+}
+
+resource sub_crm_events_erp 'Microsoft.ServiceBus/namespaces/topics/subscriptions@2024-01-01' = {
+  parent: topic_crm_events
+  name: 'erp'
+  properties: {
+    maxDeliveryCount: 10
+    lockDuration: 'PT1M'
+    requiresSession: false
+    deadLetteringOnMessageExpiration: true
+  }
+}
+
+// Rule "OrderCreated" is deployed as $Default: Azure creates a match-everything $Default rule
+// on every new subscription, and reusing its name replaces it.
+resource rule_crm_events_erp_OrderCreated 'Microsoft.ServiceBus/namespaces/topics/subscriptions/rules@2024-01-01' = {
+  parent: sub_crm_events_erp
+  name: '$Default'
+  properties: {
+    filterType: 'CorrelationFilter'
+    correlationFilter: {
+      label: 'OrderCreated'
+    }
+  }
+}
+
+resource rule_crm_events_erp_OrderCancelled 'Microsoft.ServiceBus/namespaces/topics/subscriptions/rules@2024-01-01' = {
+  parent: sub_crm_events_erp
+  name: 'OrderCancelled'
+  properties: {
+    filterType: 'CorrelationFilter'
+    correlationFilter: {
+      label: 'OrderCancelled'
+    }
+  }
+}
+"
+`;

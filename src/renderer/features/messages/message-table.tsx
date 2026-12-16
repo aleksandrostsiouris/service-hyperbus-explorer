@@ -34,7 +34,7 @@ import {
 import { Button, MessageBar } from '@renderer/components/ui/glass'
 import { ConfirmDialog } from '@renderer/components/ui/modal'
 import { Skeleton } from '@renderer/components/ui/skeleton'
-import { Spinner } from '@renderer/components/ui/spinner'
+import { CmdBtn } from '@renderer/components/cmd-button'
 import { DeadLetterDialog, ReceiveDialog } from '@renderer/features/receive/receive-dialogs'
 import { flatMessages, useActiveTab, useMessages, usePrefetchMessages } from '@renderer/hooks/use-data'
 import { ApiError, call } from '@renderer/lib/api'
@@ -59,37 +59,6 @@ const SUBS: { id: SubQueue; label: string }[] = [
 ]
 
 const time = (iso: string): string => new Date(iso).toISOString().replace('T', ' ').slice(0, 19)
-
-function CmdBtn({
-  icon: Icon,
-  children,
-  danger,
-  busy,
-  ...rest
-}: {
-  icon: typeof Send
-  children: ReactNode
-  danger?: boolean
-  /** replaces the icon with a spinner while the action runs */
-  busy?: boolean
-} & React.ButtonHTMLAttributes<HTMLButtonElement>): ReactNode {
-  return (
-    <button
-      className={cn(
-        'squircle no-drag flex h-8 items-center gap-1.5 px-2.5 text-fg transition-[color,background-color,transform] duration-100 hover:bg-[var(--glass-hover)] active:scale-[0.97] disabled:opacity-40 disabled:hover:bg-transparent',
-        danger && 'text-danger'
-      )}
-      {...rest}
-    >
-      {busy ? (
-        <Spinner className={cn('size-[15px]', !danger && 'text-azure')} />
-      ) : (
-        <Icon size={15} strokeWidth={1.6} className={cn(!danger && 'text-azure')} />
-      )}
-      {children}
-    </button>
-  )
-}
 
 /** Placeholder rows shown while messages load. */
 function TableSkeleton({ rows = 10 }: { rows?: number }): ReactNode {

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { lazy, Suspense, useState, type ReactNode } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { AlertCircle, Send } from 'lucide-react'
 import { Button, MessageBar } from '@renderer/components/ui/glass'
@@ -9,6 +9,13 @@ import { useActiveTab } from '@renderer/hooks/use-data'
 import { ApiError, call } from '@renderer/lib/api'
 import type { SendDraft } from '@renderer/lib/types'
 import { useUi } from '@renderer/stores/ui-store'
+import { Skeleton } from '@renderer/components/ui/skeleton'
+import { useDesigner } from '@renderer/stores/designer-store'
+import { messagesOfTopic, type Message } from '@shared/topology/model'
+import { template } from '@shared/topology/schema-tools'
+import { expandBody } from '@shared/topology/placeholders'
+
+const JsonEditor = lazy(() => import('@renderer/components/json-editor'))
 
 function parseProps(text: string): Record<string, string> {
   const out: Record<string, string> = {}
@@ -61,6 +68,29 @@ export function SendForm({
   const [scheduled, setScheduled] = useState(false)
   const [when, setWhen] = useState('')
 
+  // message contracts from the Topology Designer, for templates, completion and validation
+  const design = useDesigner((s) => s.topology)
+  const topic = target.kind === 'topic' ? design.topics.find((t) => t.name.toLowerCase() === target.name.toLowerCase()) : undefined
+  const contracts = topic ? messagesOfTopic(design, topic.id) : []
+  const contract = contracts.find((m) => m.name === subject)
+
+  const applyContract = (message: Message): void => {
+    setSubject(message.name)
+    setContentType('application/json')
+    setBody(message.example?.trim() ? expandBody(message.example) : JSON.stringify(template(message.payloadSchema), null, 2))
+    // application properties that rules filter on for this subject
+    const wanted = design.subscriptions
+      .filter((s) => s.topicId === topic?.id)
+      .flatMap((s) => s.rules)
+      .flatMap((r) => (r.type === 'correlation' && r.subject === message.name ? Object.entries(r.properties ?? {}) : []))
+    if (wanted.length)
+      setProps(
+        Object.entries(Object.fromEntries(wanted))
+          .map(([k, v]) => `${k}=${v}`)
+          .join('\n')
+      )
+  }
+
   const send = useMutation({
     mutationKey: ['entity-op', entityId],
     mutationFn: () =>
@@ -68,7 +98,8 @@ export function SendForm({
         connectionId: connectionId as string,
         target,
         message: {
-          body,
+          // {uuid} and friends become real values; every copy of one send shares them
+          body: contentType.includes('json') ? expandBody(body) : body,
           ...(contentType ? { contentType } : {}),
           ...(subject ? { subject } : {}),
           ...(messageId ? { messageId } : {}),
@@ -91,14 +122,43 @@ export function SendForm({
   return (
     <>
       <div className="mt-4 space-y-3">
-        <Field label="Body">
-          <Textarea
-            value={body}
-            onChange={(e) => setBody(e.target.value)}
-            rows={7}
-            spellCheck={false}
-            className="text-xs resize-none font-mono text-[11.5px] leading-5"
-          />
+        {contracts.length > 0 && (
+          <Field label="Message from design" hint="Fills subject and body from the Topology Designer.">
+            <select
+              aria-label="Message from design"
+              value={contract?.id ?? ''}
+              onChange={(e) => {
+                const message = contracts.find((m) => m.id === e.target.value)
+                if (message) applyContract(message)
+              }}
+              className="h-8 w-full rounded-lg border bg-background px-2 text-xs"
+            >
+              <option value="">Free-form</option>
+              {contracts.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.name}
+                </option>
+              ))}
+            </select>
+          </Field>
+        )}
+        <Field
+          label="Body"
+          {...(contract ? { hint: 'Ctrl+Space suggests fields. Schema problems are underlined but do not block sending.' } : {})}
+        >
+          {contract ? (
+            <Suspense fallback={<Skeleton className="h-36 w-full" />}>
+              <JsonEditor label="Message body" placeholders value={body} onChange={setBody} schema={contract.payloadSchema} />
+            </Suspense>
+          ) : (
+            <Textarea
+              value={body}
+              onChange={(e) => setBody(e.target.value)}
+              rows={7}
+              spellCheck={false}
+              className="text-xs resize-none font-mono text-[11.5px] leading-5"
+            />
+          )}
         </Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Content type">

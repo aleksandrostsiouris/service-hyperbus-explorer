@@ -17,6 +17,7 @@ import {
   X
 } from 'lucide-react'
 import { Logo } from '@renderer/components/logo'
+import { SignalOrb } from '@renderer/components/signal-orb'
 import { Button, Kbd } from '@renderer/components/ui/glass'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@renderer/components/ui/resizable'
 import { useDefaultLayout } from 'react-resizable-panels'
@@ -45,6 +46,8 @@ import { useUi } from '@renderer/stores/ui-store'
 // React Flow is only loaded when the graph is first opened.
 const TopologyGraph = lazy(() => import('@renderer/features/topology/topology-graph'))
 
+const DesignerView = lazy(() => import('@renderer/features/designer/designer-view'))
+
 const ICON = { queue: Inbox, topic: Radio, subscription: Layers }
 const THEME_ICON = { light: Sun, dark: Moon }
 
@@ -72,6 +75,8 @@ function useShortcuts(): void {
     const onKey = (e: KeyboardEvent): void => {
       const s = useUi.getState()
       const mod = e.ctrlKey || e.metaKey
+      // the designer has its own keys; only app-wide ones apply there
+      if (s.view === 'designer' && !(mod && ['k', ',', '`'].includes(e.key.toLowerCase()))) return
       if (mod && e.key.toLowerCase() === 'k') {
         e.preventDefault()
         s.setPaletteOpen(!s.paletteOpen)
@@ -101,7 +106,7 @@ function useShortcuts(): void {
     // Works from any entity view, however it was opened.
     const back = (e?: Event): void => {
       const s = useUi.getState()
-      if (s.graphOpen || !s.connectionId || s.connectOpen || s.sendOpen) return
+      if (s.view === 'designer' || s.graphOpen || !s.connectionId || s.connectOpen || s.sendOpen) return
       e?.preventDefault()
       s.setGraphOpen(true)
     }
@@ -138,6 +143,40 @@ function useActiveConnection(): void {
   }, [isSuccess, connections, connectionId, setConnection])
 }
 
+function ViewSwitch(): ReactNode {
+  const view = useUi((s) => s.view)
+  const setView = useUi((s) => s.setView)
+  return (
+    <div role="group" aria-label="View" className="squircle no-drag flex h-7 items-center gap-0.5 rounded-lg bg-white/12 p-0.5 text-xs">
+      {(['explorer', 'designer'] as const).map((v) => (
+        <button
+          key={v}
+          aria-pressed={view === v}
+          onClick={() => setView(v)}
+          className={cn(
+            'squircle flex h-6 items-center gap-1.5 rounded-md px-2.5 capitalize',
+            view === v ? 'bg-white font-semibold text-[#1b1a19]' : 'text-white/75 hover:bg-white/12'
+          )}
+        >
+          {v}
+          {v === 'designer' && <Orb />}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** Small orb inside the Designer tab. Hidden from screen readers so the tab is still just "Designer". */
+function Orb(): ReactNode {
+  const animations = useSettings((s) => s.animations)
+  return (
+    <span aria-hidden="true" className="flex">
+      {/* "idle" drifts too slowly to be seen at this size */}
+      <SignalOrb state="thinking" size={18} color="#522ca0" highlight="#522ca0" paused={!animations} />
+    </span>
+  )
+}
+
 /** Global header, dark in both themes like the portal. */
 function TopBar(): ReactNode {
   const theme = useUi((s) => s.theme)
@@ -153,6 +192,7 @@ function TopBar(): ReactNode {
         <Logo className="size-6" />
         HyperBus Explorer
       </span>
+      <ViewSwitch />
       <ConnectionMenu />
       <button
         onClick={() => setPaletteOpen(true)}
@@ -370,6 +410,7 @@ export default function App(): ReactNode {
   const noConnections = isSuccess && connections.length === 0
   const activeEntityId = useUi((s) => s.tabs[s.activeTab]?.entityId)
   const graphOpen = useUi((s) => s.graphOpen)
+  const designing = useUi((s) => s.view === 'designer')
   const showDetail = detailOpen && !noConnections && !graphOpen
   const sendOpen = useUi((s) => s.sendOpen)
   const showSend = sendOpen && graphOpen && !noConnections && !!connectionId
@@ -383,60 +424,71 @@ export default function App(): ReactNode {
     <TooltipProvider delayDuration={300}>
       <div className="flex h-full flex-col">
         <TopBar />
-        <ResizablePanelGroup
-          orientation="horizontal"
-          className="min-h-0 flex-1"
-          defaultLayout={layout.defaultLayout}
-          onLayoutChanged={layout.onLayoutChanged}
-        >
-          <ResizablePanel
-            id="tree"
-            defaultSize="280px"
-            minSize="200px"
-            maxSize="520px"
-            className="border-r border-[var(--surface-line)] bg-[var(--bg)]"
+        {designing ? (
+          <div className="min-h-0 flex-1 bg-[var(--surface)]">
+            <Suspense fallback={<MainSkeleton />}>
+              <DesignerView />
+            </Suspense>
+          </div>
+        ) : (
+          <ResizablePanelGroup
+            orientation="horizontal"
+            className="min-h-0 flex-1"
+            defaultLayout={layout.defaultLayout}
+            onLayoutChanged={layout.onLayoutChanged}
           >
-            <EntityTree />
-          </ResizablePanel>
-          <ResizableHandle />
-          <ResizablePanel id="main" minSize="420px" className="flex min-w-0 flex-col bg-[var(--surface)]">
-            {connectionsLoading ? (
-              <MainSkeleton />
-            ) : noConnections || !connectionId ? (
-              <Welcome />
-            ) : graphOpen ? (
-              <Suspense fallback={<GraphSkeleton />}>
-                <TopologyGraph key={connectionId} />
-              </Suspense>
-            ) : (
+            <ResizablePanel
+              id="tree"
+              defaultSize="280px"
+              minSize="200px"
+              maxSize="520px"
+              className="border-r border-[var(--surface-line)] bg-[var(--bg)]"
+            >
+              <EntityTree />
+            </ResizablePanel>
+            <ResizableHandle />
+            <ResizablePanel id="main" minSize="420px" className="flex min-w-0 flex-col bg-[var(--surface)]">
+              {connectionsLoading ? (
+                <MainSkeleton />
+              ) : noConnections || !connectionId ? (
+                <Welcome />
+              ) : graphOpen ? (
+                <Suspense fallback={<GraphSkeleton />}>
+                  <TopologyGraph key={connectionId} />
+                </Suspense>
+              ) : (
+                <>
+                  <Tabs />
+                  <EntityHeader />
+                  <div
+                    key={activeEntityId}
+                    className="min-h-0 flex-1 animate-in border-t border-[var(--surface-line)] duration-150 fade-in"
+                  >
+                    <MessageTable />
+                  </div>
+                </>
+              )}
+            </ResizablePanel>
+            {showSend && (
               <>
-                <Tabs />
-                <EntityHeader />
-                <div key={activeEntityId} className="min-h-0 flex-1 animate-in border-t border-[var(--surface-line)] duration-150 fade-in">
-                  <MessageTable />
-                </div>
+                <ResizableHandle />
+                <ResizablePanel id="send" defaultSize="400px" minSize="320px" maxSize="640px" className="bg-[var(--surface)]">
+                  <SendPane key={connectionId} />
+                </ResizablePanel>
               </>
             )}
-          </ResizablePanel>
-          {showSend && (
-            <>
-              <ResizableHandle />
-              <ResizablePanel id="send" defaultSize="400px" minSize="320px" maxSize="640px" className="bg-[var(--surface)]">
-                <SendPane key={connectionId} />
-              </ResizablePanel>
-            </>
-          )}
-          {showDetail && (
-            <>
-              <ResizableHandle />
-              <ResizablePanel id="detail" defaultSize="400px" minSize="300px" maxSize="760px" className="bg-[var(--surface)]">
-                <div className="h-full animate-in fade-in slide-in-from-right-4 duration-200">
-                  <MessageDetail />
-                </div>
-              </ResizablePanel>
-            </>
-          )}
-        </ResizablePanelGroup>
+            {showDetail && (
+              <>
+                <ResizableHandle />
+                <ResizablePanel id="detail" defaultSize="400px" minSize="300px" maxSize="760px" className="bg-[var(--surface)]">
+                  <div className="h-full animate-in fade-in slide-in-from-right-4 duration-200">
+                    <MessageDetail />
+                  </div>
+                </ResizablePanel>
+              </>
+            )}
+          </ResizablePanelGroup>
+        )}
         <ActivityConsole />
         <StatusBar />
         <ConnectionDialog />

@@ -15,6 +15,7 @@ import { evictConnectionReceivers } from '../azure/receiver-cache'
 import { openReceive, releaseSession, renewSession, settleSession } from '../azure/receive-sessions'
 import { accountStore } from '../store/accounts'
 import { connectionStore } from '../store/connections'
+import { checkBicep, openDesign, saveFile } from './files'
 
 type Handlers = {
   [C in IpcChannel]: (input: output<(typeof IpcSchemas)[C]>) => Promise<IpcResponses[C]> | IpcResponses[C]
@@ -84,6 +85,9 @@ const handlers: Handlers = {
     settleSession(sessionId, op, sequenceNumbers, reason, description),
   'receive:renew': ({ sessionId }) => renewSession(sessionId),
   'receive:release': ({ sessionId }) => releaseSession(sessionId),
+  'file:save': ({ kind, suggestedName, content }) => saveFile(kind, suggestedName, content),
+  'design:open': () => openDesign(),
+  'tools:bicep': () => checkBicep(),
   'ops:cancel': ({ operationId }) => {
     operations.get(operationId)?.abort()
   },

@@ -228,3 +228,17 @@ Opened from "Topology graph" above the entity tree. Left-to-right layers, entity
 Live arrivals: while the graph is open, counts are polled every 3s. Entities whose counts rose get a blue tint, a pulsing ring and "+N new" for 5s (subscription edges thicken too). Back (mouse button or Alt+Left) returns to the graph from any entity view. Subscriptions are indented 28px in the tree.
 
 Send pane: "Send message" in the graph header (or Ctrl+N) opens a right-hand pane with a queue/topic picker and the same form as the send dialog. It stays open after sending, and the graph refits when its width changes.
+
+## Topology Designer
+
+- Header switch: Explorer | Designer.
+- Title, then the same flat command bar as the message view (New, Load, Save, Undo, Redo, Auto-layout, Validate, Export), over three columns: palette (Add: Publisher, Subscriber, Message; then the message list), canvas, properties (320px).
+- Nodes match the topology graph cards; red border for errors, info icon for warnings. Connection dots are visible because nodes can be wired here.
+- Every drag has an alternative: palette items are buttons, connections have drop-downs in properties, arrow keys move a selected node, Del / Ctrl+Z / Ctrl+Y / Ctrl+S.
+- Export previews are read-only code with Copy and Download.
+
+## Signal orb
+
+- An 18px purple `SignalOrb` (React Bits, WebGL) sits inside the Designer tab. Decorative; it uses the `thinking` state so the movement is visible, and freezes when Settings → Animations is off or the OS asks for reduced motion.
+- Designer colour code (icon / 10% background): Publisher `Send` blue-500, Subscriber `Inbox` emerald-500, messages `Mail` amber-400. Nodes carry the tint over an opaque card; the canvas uses the subtle `--bg`. This is the one exception to the no-yellow rule, by owner choice.
+- Placeholders (`{uuid}`, `{string}`, `{int}`, `{number}`, `{boolean}`, `{date}`, `{datetime}`, `{email}`, `{null}`) may be written in example payloads and send bodies, with completion. They type the generated schema and become real values when sent.

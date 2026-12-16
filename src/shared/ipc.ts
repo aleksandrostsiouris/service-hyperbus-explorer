@@ -104,7 +104,14 @@ export const IpcSchemas = {
     operationId: z.string().min(1).optional(),
     expectedTotal: z.number().int().min(0).optional()
   }),
-  'ops:cancel': z.object({ operationId: z.string().min(1) })
+  'ops:cancel': z.object({ operationId: z.string().min(1) }),
+  'file:save': z.object({
+    kind: z.enum(['design', 'asyncapi', 'bicep']),
+    suggestedName: z.string().min(1).max(200),
+    content: z.string().max(10 * 1024 * 1024)
+  }),
+  'design:open': z.undefined(),
+  'tools:bicep': z.undefined()
 } as const
 
 export type IpcChannel = keyof typeof IpcSchemas
@@ -129,6 +136,10 @@ export interface IpcResponses {
   'messages:send': { sent: number }
   'messages:settle': SettleResult
   'ops:cancel': void
+  /** null when the user cancels the dialog */
+  'file:save': { name: string } | null
+  'design:open': { name: string; content: string } | null
+  'tools:bicep': { version: string | null }
   'receive:open': ReceiveSession
   'receive:settle': SettleResult
   'receive:renew': { lockedUntil: string | null }

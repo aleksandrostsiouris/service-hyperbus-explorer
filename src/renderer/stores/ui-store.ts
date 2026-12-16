@@ -39,6 +39,7 @@ interface UiState {
   receiveMode: boolean
   detailOpen: boolean
   paletteOpen: boolean
+  view: 'explorer' | 'designer'
   graphOpen: boolean
   /** the current entity was opened from the topology graph, so "back" returns there */
   backToGraph: boolean
@@ -60,6 +61,7 @@ interface UiState {
   setReceiveMode: (on: boolean) => void
   setDetailOpen: (open: boolean) => void
   setPaletteOpen: (open: boolean) => void
+  setView: (view: 'explorer' | 'designer') => void
   setGraphOpen: (open: boolean) => void
   setGraphScope: (entityId: string) => void
   setSendOpen: (open: boolean) => void
@@ -82,6 +84,7 @@ export const useUi = create<UiState>((set, get) => ({
   receiveMode: false,
   detailOpen: false,
   paletteOpen: false,
+  view: 'explorer',
   graphOpen: false,
   backToGraph: false,
   graphScope: '',
@@ -120,6 +123,7 @@ export const useUi = create<UiState>((set, get) => ({
   openEntity: (entityId) => {
     get().releaseReceive()
     const { tabs, graphOpen: backToGraph } = get()
+    set({ view: 'explorer' })
     if (backToGraph) set({ sendOpen: false, sendDraft: null })
     const existing = tabs.findIndex((t) => t.entityId === entityId)
     if (existing >= 0) {
@@ -154,9 +158,13 @@ export const useUi = create<UiState>((set, get) => ({
   setDetailOpen: (detailOpen) => set({ detailOpen }),
   setGraphOpen: (graphOpen) => {
     if (graphOpen) get().releaseReceive()
-    set({ graphOpen, backToGraph: false })
+    set({ graphOpen, backToGraph: false, ...(graphOpen ? { view: 'explorer' as const } : {}) })
   },
   setGraphScope: (graphScope) => set({ graphScope }),
+  setView: (view) => {
+    if (view === 'designer') get().releaseReceive()
+    set({ view, sendOpen: false, sendDraft: null })
+  },
   setPaletteOpen: (paletteOpen) => set({ paletteOpen }),
   setSendOpen: (sendOpen) => set({ sendOpen, ...(sendOpen ? {} : { sendDraft: null }) }),
   cloneToSend: (sendDraft) => set({ sendDraft, sendOpen: true }),

@@ -1,0 +1,136 @@
+import { lazy, Suspense, useMemo, useState, type ReactNode } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { AlertCircle, Copy, Download, RefreshCw } from 'lucide-react'
+import { applications, toAsyncApi } from '@shared/topology/asyncapi'
+import { toBicep } from '@shared/topology/bicep'
+import { Button, MessageBar } from '@renderer/components/ui/glass'
+import { Modal } from '@renderer/components/ui/modal'
+import { Skeleton } from '@renderer/components/ui/skeleton'
+import { call } from '@renderer/lib/api'
+import { useDesigner } from '@renderer/stores/designer-store'
+import { useUi } from '@renderer/stores/ui-store'
+
+const CodeViewer = lazy(() => import('@renderer/components/code-viewer'))
+
+export type ExportKind = 'asyncapi' | 'bicep'
+
+const INSTALL = 'winget install -e --id Microsoft.Bicep'
+
+export const fileStem = (name: string): string =>
+  name
+    .trim()
+    .replace(/[^A-Za-z0-9._-]+/g, '-')
+    .replace(/^-+|-+$/g, '') || 'topology'
+
+async function copy(text: string, message: string): Promise<void> {
+  await navigator.clipboard.writeText(text)
+  useUi.getState().notify(message)
+}
+
+function Preview({ kind, content, fileName }: { kind: ExportKind; content: string; fileName: string }): ReactNode {
+  return (
+    <>
+      <div className="h-[52vh] overflow-auto rounded-lg border bg-background p-1">
+        <Suspense fallback={<Skeleton className="h-full w-full" />}>
+          <CodeViewer value={content} language="text" />
+        </Suspense>
+      </div>
+      <div className="mt-4 flex justify-end gap-2">
+        <Button onClick={() => void copy(content, 'Copied to clipboard')}>
+          <Copy size={14} /> Copy
+        </Button>
+        <Button
+          variant="primary"
+          onClick={() =>
+            void call('file:save', { kind, suggestedName: fileName, content }).then(
+              (saved) => saved && useUi.getState().notify(`Saved ${saved.name}`),
+              (err: Error) => useUi.getState().notify(err.message)
+            )
+          }
+        >
+          <Download size={14} /> Download
+        </Button>
+      </div>
+    </>
+  )
+}
+
+function AsyncApiExport(): ReactNode {
+  const topology = useDesigner((s) => s.topology)
+  const apps = useMemo(() => applications(topology), [topology])
+  const [app, setApp] = useState('')
+  const content = useMemo(
+    () => toAsyncApi(topology, app ? { mode: 'application', application: app } : { mode: 'overview' }),
+    [topology, app]
+  )
+  return (
+    <>
+      <label className="mb-3 flex items-center gap-2 text-xs">
+        Describe
+        <select
+          aria-label="Describe"
+          value={app}
+          onChange={(e) => setApp(e.target.value)}
+          className="h-8 rounded-lg border bg-background px-2 text-xs"
+        >
+          <option value="">Topology overview (all applications)</option>
+          {apps.map((a) => (
+            <option key={a} value={a}>
+              Application: {a}
+            </option>
+          ))}
+        </select>
+      </label>
+      <Preview kind="asyncapi" content={content} fileName={`${fileStem(app ? `${topology.name}-${app}` : topology.name)}.asyncapi.yaml`} />
+    </>
+  )
+}
+
+function BicepExport(): ReactNode {
+  const topology = useDesigner((s) => s.topology)
+  const [existing, setExisting] = useState(false)
+  const cli = useQuery({ queryKey: ['bicep-cli'], queryFn: () => call('tools:bicep', undefined), staleTime: 0 })
+  const content = useMemo(() => toBicep(topology, { existingNamespace: existing }), [topology, existing])
+
+  if (cli.isPending) return <Skeleton className="h-40 w-full" />
+  if (!cli.data?.version) {
+    return (
+      <div className="space-y-3 text-xs">
+        <MessageBar tone="error" icon={<AlertCircle size={15} />}>
+          Install the Bicep CLI to export Bicep.
+        </MessageBar>
+        <div className="flex items-center gap-2">
+          <code className="flex-1 rounded-lg border bg-background px-3 py-2 font-mono select-text">{INSTALL}</code>
+          <Button onClick={() => void copy(INSTALL, 'Command copied')}>
+            <Copy size={14} /> Copy
+          </Button>
+        </div>
+        <div className="flex justify-end">
+          <Button variant="primary" loading={cli.isFetching} onClick={() => void cli.refetch()}>
+            {!cli.isFetching && <RefreshCw size={14} />} Check again
+          </Button>
+        </div>
+      </div>
+    )
+  }
+  return (
+    <>
+      <label className="mb-2 flex items-center gap-2 text-xs">
+        <input type="checkbox" checked={existing} onChange={(e) => setExisting(e.target.checked)} className="accent-[var(--azure)]" />
+        Use an existing namespace
+      </label>
+      <div className="mb-3 text-[11px] text-muted">
+        Redeploying does not delete topics, subscriptions or rules you removed from the design.
+      </div>
+      <Preview kind="bicep" content={content} fileName={`${fileStem(topology.name)}.bicep`} />
+    </>
+  )
+}
+
+export function ExportDialog({ kind, onClose }: { kind: ExportKind; onClose: () => void }): ReactNode {
+  return (
+    <Modal title={kind === 'bicep' ? 'Export Bicep' : 'Export AsyncAPI'} width={760} onClose={onClose}>
+      <div className="mt-3">{kind === 'bicep' ? <BicepExport /> : <AsyncApiExport />}</div>
+    </Modal>
+  )
+}

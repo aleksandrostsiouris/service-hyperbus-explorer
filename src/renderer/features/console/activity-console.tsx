@@ -65,7 +65,7 @@ export function ActivityConsole(): ReactNode {
       aria-label="Activity console"
     >
       <div onPointerDown={startResize} className="h-1 shrink-0 cursor-row-resize hover:bg-azure/40" />
-      <div className="flex h-8 shrink-0 items-center gap-2 border-b border-border px-3 text-xs">
+      <div className="flex h-8 shrink-0 items-center gap-2 border-b border-border px-2 text-xs pb-1">
         <TerminalSquare size={14} className="text-azure" />
         <span className="font-semibold">Activity</span>
         <span className="text-muted-foreground">
