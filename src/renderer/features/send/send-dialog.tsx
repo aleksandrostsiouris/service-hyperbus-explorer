@@ -4,6 +4,7 @@ import { AlertCircle, Send } from 'lucide-react'
 import { Button, MessageBar } from '@renderer/components/ui/glass'
 import { Input } from '@renderer/components/ui/input'
 import { Textarea } from '@renderer/components/ui/textarea'
+import { DateTimePicker } from '@renderer/components/date-time-picker'
 import { Field, Modal } from '@renderer/components/ui/modal'
 import { useActiveTab } from '@renderer/hooks/use-data'
 import { ApiError, call } from '@renderer/lib/api'
@@ -182,7 +183,7 @@ export function SendForm({
             onChange={(e) => setProps(e.target.value)}
           />
         </Field>
-        <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center gap-4">
           <label className="flex items-center gap-2 text-xs">
             Copies
             <Input className="text-xs w-16" value={copies} onChange={(e) => setCopies(e.target.value)} />
@@ -191,7 +192,7 @@ export function SendForm({
             <input type="checkbox" checked={scheduled} onChange={(e) => setScheduled(e.target.checked)} className="accent-[var(--azure)]" />
             Schedule enqueue time
           </label>
-          {scheduled && <Input type="datetime-local" className="text-xs w-auto" value={when} onChange={(e) => setWhen(e.target.value)} />}
+          {scheduled && <DateTimePicker value={when} onChange={setWhen} />}
         </div>
         {error && (
           <MessageBar tone="error" icon={<AlertCircle size={15} />}>

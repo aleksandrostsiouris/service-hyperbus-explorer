@@ -151,7 +151,11 @@ export default function DesignerView(): ReactNode {
       <div className="border-b border-[var(--surface-line)] px-5 pt-3 pb-1">
         <div className="truncate text-xl font-semibold">{topology.name || 'Untitled topology'}</div>
         <div className="text-xs text-muted">Topology Designer · design only, never changes a namespace</div>
-        <div role="toolbar" aria-label="Designer commands" className="-mx-2.5 mt-1.5 flex flex-wrap items-center">
+        <div
+          role="toolbar"
+          aria-label="Designer commands"
+          className="-mx-2.5 mt-1.5 flex flex-wrap items-center [&_svg]:text-[#744bb8] dark:[&_svg]:text-[#aa8bd8]"
+        >
           <CmdBtn icon={FilePlus2} onClick={() => (dirty ? setConfirmNew(true) : reset())}>
             New
           </CmdBtn>

@@ -206,6 +206,11 @@ body {
   outline-offset: -1px;
 }
 
+/* the command palette's search box always has focus, so a ring there says nothing */
+[data-slot='command-input']:focus-visible {
+  outline: none;
+}
+
 @keyframes pop {
   from {
     opacity: 0;
