@@ -111,6 +111,10 @@ export const IpcSchemas = {
     content: z.string().max(10 * 1024 * 1024)
   }),
   'design:open': z.undefined(),
+  'csharp:export': z.object({
+    asyncapi: z.string().max(10 * 1024 * 1024),
+    namespace: z.string().regex(/^[A-Za-z_]\w*(\.[A-Za-z_]\w*)*$/, 'Use a namespace like Contoso.Contracts')
+  }),
   'tools:bicep': z.undefined()
 } as const
 
@@ -139,6 +143,7 @@ export interface IpcResponses {
   /** null when the user cancels the dialog */
   'file:save': { name: string } | null
   'design:open': { name: string; content: string } | null
+  'csharp:export': { directory: string; files: string[] } | null
   'tools:bicep': { version: string | null }
   'receive:open': ReceiveSession
   'receive:settle': SettleResult

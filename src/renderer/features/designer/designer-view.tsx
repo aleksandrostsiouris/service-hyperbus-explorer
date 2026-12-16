@@ -188,6 +188,9 @@ export default function DesignerView(): ReactNode {
           <CmdBtn icon={Download} onClick={() => exportAs('bicep')}>
             Export Bicep
           </CmdBtn>
+          <CmdBtn icon={Download} onClick={() => exportAs('csharp')}>
+            Export C#
+          </CmdBtn>
         </div>
       </div>
       <div className="flex min-h-0 flex-1">
