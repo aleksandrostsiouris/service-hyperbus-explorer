@@ -49,7 +49,7 @@ export function addElement(kind: ElementKind, options: { position?: { x: number;
         name: freeName(t.subscriptions, 'subscriber'),
         maxDeliveryCount: 10,
         lockDuration: 'PT1M',
-        requiresSession: false,
+        requiresSession: true,
         deadLetterOnExpiry: true,
         rules: []
       })
@@ -58,9 +58,14 @@ export function addElement(kind: ElementKind, options: { position?: { x: number;
   return id
 }
 
+/** Subscriber names are unique per publisher, ignoring case like Service Bus does. */
+export const nameTaken = (t: Topology, topicId: string, name: string, exceptId: string): boolean =>
+  t.subscriptions.some((s) => s.topicId === topicId && s.id !== exceptId && s.name.trim().toLowerCase() === name.trim().toLowerCase())
+
 /** The only connection is Publisher → Subscriber (topic → subscription underneath). */
 export function canConnect(t: Topology, source: string, target: string): boolean {
-  return t.topics.some((x) => x.id === source) && t.subscriptions.some((s) => s.id === target)
+  const sub = t.subscriptions.find((s) => s.id === target)
+  return t.topics.some((x) => x.id === source) && !!sub && !nameTaken(t, source, sub.name, sub.id)
 }
 
 export function connect(source: string, target: string): void {

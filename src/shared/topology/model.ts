@@ -42,7 +42,9 @@ export const TopologySchema = z.object({
       name: z.string(),
       payloadSchema: z.record(z.string(), z.unknown()),
       /** sample payload the schema can be generated from, kept as typed */
-      example: z.string().optional()
+      example: z.string().optional(),
+      /** payload property whose value is the session ID, for subscribers that require sessions */
+      sessionIdField: z.string().optional()
     })
   )
 })
@@ -105,3 +107,11 @@ export function messagesOfTopic(t: Topology, topicId: string): Message[] {
 export function mayReceive(sub: Subscription, subject: string): boolean {
   return sub.rules.length === 0 || sub.rules.some((r) => r.type === 'sql' || !r.subject || r.subject === subject)
 }
+
+/** True when a subscriber that requires sessions can receive this message, so it must be sent with a session ID. */
+export const needsSession = (t: Topology, message: Message): boolean =>
+  t.topics.some(
+    (topic) =>
+      topic.messageIds.includes(message.id) &&
+      t.subscriptions.some((s) => s.topicId === topic.id && s.requiresSession && mayReceive(s, message.name))
+  )

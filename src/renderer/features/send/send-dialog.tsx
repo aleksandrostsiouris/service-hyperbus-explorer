@@ -1,8 +1,10 @@
+import { Choice } from '@renderer/components/choice'
 import { lazy, Suspense, useState, type ReactNode } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { AlertCircle, Send } from 'lucide-react'
 import { Button, MessageBar } from '@renderer/components/ui/glass'
 import { Input } from '@renderer/components/ui/input'
+import { Switch } from '@renderer/components/ui/switch'
 import { Textarea } from '@renderer/components/ui/textarea'
 import { DateTimePicker } from '@renderer/components/date-time-picker'
 import { Field, Modal } from '@renderer/components/ui/modal'
@@ -58,6 +60,7 @@ export function SendForm({
   const [subject, setSubject] = useState(draft?.subject ?? '')
   const [messageId, setMessageId] = useState('')
   const [correlationId, setCorrelationId] = useState(draft?.correlationId ?? '')
+  const [sessionId, setSessionId] = useState('')
   const [props, setProps] = useState(
     draft
       ? Object.entries(draft.properties)
@@ -94,22 +97,35 @@ export function SendForm({
 
   const send = useMutation({
     mutationKey: ['entity-op', entityId],
-    mutationFn: () =>
-      call('messages:send', {
+    mutationFn: () => {
+      // {uuid} and friends become real values; every copy of one send shares them
+      const expanded = contentType.includes('json') ? expandBody(body) : body
+      // a message designed with a session ID field takes it from the payload unless one is typed
+      let session = sessionId.trim()
+      if (!session && contract?.sessionIdField) {
+        try {
+          const found = (JSON.parse(expanded) as Record<string, unknown>)[contract.sessionIdField]
+          if (found !== undefined && found !== null) session = String(found)
+        } catch {
+          // not JSON: send without
+        }
+      }
+      return call('messages:send', {
         connectionId: connectionId as string,
         target,
         message: {
-          // {uuid} and friends become real values; every copy of one send shares them
-          body: contentType.includes('json') ? expandBody(body) : body,
+          body: expanded,
           ...(contentType ? { contentType } : {}),
           ...(subject ? { subject } : {}),
           ...(messageId ? { messageId } : {}),
           ...(correlationId ? { correlationId } : {}),
+          ...(session ? { sessionId: session } : {}),
           properties: parseProps(props)
         },
         copies: Math.max(1, Number(copies) || 1),
         ...(scheduled && when ? { scheduledEnqueueTimeUtc: new Date(when).toISOString() } : {})
-      }),
+      })
+    },
     onSuccess: async (res) => {
       notify(`${scheduled ? 'Scheduled' : 'Sent'} ${res.sent} message(s) to ${target.name}`)
       if (closeOnSent) setOpen(false)
@@ -125,22 +141,15 @@ export function SendForm({
       <div className="mt-4 space-y-3">
         {contracts.length > 0 && (
           <Field label="Message from design" hint="Fills subject and body from the Topology Designer.">
-            <select
-              aria-label="Message from design"
+            <Choice
+              label="Message from design"
               value={contract?.id ?? ''}
-              onChange={(e) => {
-                const message = contracts.find((m) => m.id === e.target.value)
+              onChange={(id) => {
+                const message = contracts.find((m) => m.id === id)
                 if (message) applyContract(message)
               }}
-              className="h-8 w-full rounded-lg border bg-background px-2 text-xs"
-            >
-              <option value="">Free-form</option>
-              {contracts.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.name}
-                </option>
-              ))}
-            </select>
+              options={[{ value: '', label: 'Free-form' }, ...contracts.map((m) => ({ value: m.id, label: m.name }))]}
+            />
           </Field>
         )}
         <Field
@@ -174,6 +183,14 @@ export function SendForm({
           <Field label="Correlation ID">
             <Input className="text-xs" value={correlationId} onChange={(e) => setCorrelationId(e.target.value)} />
           </Field>
+          <Field label="Session ID">
+            <Input
+              className="text-xs"
+              value={sessionId}
+              onChange={(e) => setSessionId(e.target.value)}
+              placeholder={contract?.sessionIdField ? `from ${contract.sessionIdField}` : 'only for sessions'}
+            />
+          </Field>
         </div>
         <Field label="Custom properties" hint="One key=value per line.">
           <Textarea
@@ -189,7 +206,7 @@ export function SendForm({
             <Input className="text-xs w-16" value={copies} onChange={(e) => setCopies(e.target.value)} />
           </label>
           <label className="flex items-center gap-2 text-xs">
-            <input type="checkbox" checked={scheduled} onChange={(e) => setScheduled(e.target.checked)} className="accent-[var(--azure)]" />
+            <Switch checked={scheduled} onCheckedChange={setScheduled} />
             Schedule enqueue time
           </label>
           {scheduled && <DateTimePicker value={when} onChange={setWhen} />}

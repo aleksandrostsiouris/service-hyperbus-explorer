@@ -1,5 +1,5 @@
 import { schemaProblems } from './json-schema'
-import { mayReceive, type Topology } from './model'
+import { mayReceive, needsSession, type Topology } from './model'
 
 export interface Issue {
   level: 'error' | 'warning'
@@ -95,6 +95,11 @@ export function validate(t: Topology): Issue[] {
   for (const message of t.messages) {
     const problem = schemaProblems(message.payloadSchema)[0]
     if (problem) error(`Message "${message.name}": invalid JSON Schema (${problem})`, message.id)
+    if (!message.sessionIdField && needsSession(t, message))
+      error(`Message "${message.name}" reaches a subscriber that requires sessions, so it needs a session ID`, message.id)
+    const properties = message.payloadSchema['properties']
+    if (message.sessionIdField && typeof properties === 'object' && properties && !(message.sessionIdField in properties))
+      warning(`Message "${message.name}": session ID field "${message.sessionIdField}" is not in the payload schema`, message.id)
   }
 
   for (const topic of t.topics) {

@@ -1,3 +1,4 @@
+import { Choice } from '@renderer/components/choice'
 import '@xyflow/react/dist/style.css'
 import { useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -152,21 +153,16 @@ export default function TopologyGraph(): ReactNode {
           <div className="text-xs text-muted">Topics, subscriptions and auto-forwarding. Solid: subscription. Dashed: forwarding.</div>
         </div>
         <div className="flex-1" />
-        <select
-          aria-label="Show"
+        <Choice
+          label="Show"
+          className="w-auto"
           value={scope}
-          onChange={(e) => setScope(e.target.value)}
-          className="h-8 rounded-lg border bg-background px-2 text-xs"
-        >
-          <option value="">Whole namespace</option>
-          {entities.data
-            ?.filter((e) => e.kind !== 'subscription')
-            .map((e) => (
-              <option key={e.id} value={e.id}>
-                {e.name}
-              </option>
-            ))}
-        </select>
+          onChange={setScope}
+          options={[
+            { value: '', label: 'Whole namespace' },
+            ...(entities.data ?? []).filter((e) => e.kind !== 'subscription').map((e) => ({ value: e.id, label: e.name }))
+          ]}
+        />
         <Button variant={sendOpen ? undefined : 'primary'} aria-pressed={sendOpen} onClick={() => setSendOpen(!sendOpen)}>
           <Send size={14} /> Send message
         </Button>

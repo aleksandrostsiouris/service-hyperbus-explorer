@@ -7,10 +7,11 @@ import { promisify } from 'node:util'
 import { BrowserWindow, dialog, type FileFilter, type MessageBoxOptions } from 'electron'
 import { generateCSharp } from '../codegen/csharp'
 
-const FILTERS: Record<'design' | 'asyncapi' | 'bicep', FileFilter> = {
+const FILTERS: Record<'design' | 'asyncapi' | 'bicep' | 'emulator', FileFilter> = {
   design: { name: 'HyperBus topology', extensions: ['json'] },
   asyncapi: { name: 'AsyncAPI', extensions: ['yaml', 'yml'] },
-  bicep: { name: 'Bicep', extensions: ['bicep'] }
+  bicep: { name: 'Bicep', extensions: ['bicep'] },
+  emulator: { name: 'Service Bus emulator config', extensions: ['json'] }
 }
 
 const MAX_DESIGN_BYTES = 10 * 1024 * 1024

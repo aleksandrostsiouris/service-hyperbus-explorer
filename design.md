@@ -243,3 +243,6 @@ Send pane: "Send message" in the graph header (or Ctrl+N) opens a right-hand pan
 - Designer colour code (icon / 10% background): Publisher `Send` blue-500, Subscriber `Inbox` emerald-500, messages `Mail` amber-400. Nodes carry the tint over an opaque card; the canvas uses the subtle `--bg`. This is the one exception to the no-yellow rule, by owner choice.
 - Placeholders (`{uuid}`, `{string}`, `{int}`, `{number}`, `{boolean}`, `{date}`, `{datetime}`, `{email}`, `{null}`) may be written in example payloads and send bodies, with completion. They type the generated schema and become real values when sent.
 - Date and time are picked with `DateTimePicker` (shadcn Calendar in a popover, 24-hour shadcn selects); never the native `datetime-local` control.
+- The accent colour is the Designer's purple (#744BB8 light, #AA8BD8 dark); the CSS variable is still called `--azure`. Publisher blue, subscriber teal and message amber stay as data colours in the Designer.
+- Boolean options are `Switch`es, not checkboxes (the grid's row selection keeps checkboxes). Choosing among messages uses `ToggleGroup`. Durations are picked with segmented fields (`DurationField`) and stored as ISO 8601.
+- A message names the payload field that carries its session ID; it is required when a subscriber that receives it requires sessions (new subscribers do by default).

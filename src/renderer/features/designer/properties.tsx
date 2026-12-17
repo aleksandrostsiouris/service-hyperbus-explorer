@@ -1,20 +1,25 @@
-import { lazy, Suspense, useState, type ReactNode } from 'react'
-import { Plus, Trash2, Wand2 } from 'lucide-react'
-import type { Message, Rule, Subscription, Topic, Topology } from '@shared/topology/model'
+import { Choice } from '@renderer/components/choice'
+import { lazy, Suspense, useId, useState, type ComponentProps, type ReactNode } from 'react'
+import { Inbox, Plus, Trash2, Wand2 } from 'lucide-react'
+import { needsSession, type Message, type Rule, type Subscription, type Topic, type Topology } from '@shared/topology/model'
 import { schemaProblems } from '@shared/topology/json-schema'
 import { inferSchema } from '@shared/topology/schema-tools'
 import { parseExample, PRIMITIVES } from '@shared/topology/placeholders'
+import { DurationField } from '@renderer/components/duration-field'
 import { Button } from '@renderer/components/ui/glass'
 import { Input } from '@renderer/components/ui/input'
 import { Field } from '@renderer/components/ui/modal'
 import { Skeleton } from '@renderer/components/ui/skeleton'
+import { Switch } from '@renderer/components/ui/switch'
+import { ToggleGroup, ToggleGroupItem } from '@renderer/components/ui/toggle-group'
 import { Textarea } from '@renderer/components/ui/textarea'
 import { useDesigner } from '@renderer/stores/designer-store'
-import { addElement, addSubjectRules, remove } from './actions'
+import { addElement, addSubjectRules, nameTaken, remove } from './actions'
 
 const JsonEditor = lazy(() => import('@renderer/components/json-editor'))
 
-const SELECT = 'h-8 w-full rounded-lg border bg-background px-2 text-xs'
+/** Actions in the properties panel use shadcn's default (solid accent) button. */
+const ActionButton = (props: ComponentProps<typeof Button>): ReactNode => <Button variant="primary" size="sm" {...props} />
 
 function edit(key: string, apply: (t: Topology) => void): void {
   useDesigner.getState().change(apply, key)
@@ -40,12 +45,73 @@ function TextField({
   )
 }
 
-function Check({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }): ReactNode {
+/** A labelled on/off switch. */
+function Check({
+  label,
+  checked,
+  onChange,
+  hint
+}: {
+  label: string
+  checked: boolean
+  onChange: (v: boolean) => void
+  hint?: string
+}): ReactNode {
+  const id = useId()
   return (
-    <label className="flex items-center gap-2 text-xs">
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="accent-[var(--azure)]" />
-      {label}
-    </label>
+    <div className="flex items-center justify-between gap-3">
+      <label htmlFor={id} className="min-w-0 text-xs">
+        {label}
+        {hint && <div className="text-[11px] text-muted">{hint}</div>}
+      </label>
+      <Switch id={id} checked={checked} onCheckedChange={onChange} />
+    </div>
+  )
+}
+
+/** A titled block, set apart by a rule above it. */
+function Section({ title, children }: { title: string; children: ReactNode }): ReactNode {
+  return (
+    <section className="mt-5 space-y-2 border-t pt-4">
+      <div className="text-[11px] font-semibold tracking-wide text-muted uppercase">{title}</div>
+      {children}
+    </section>
+  )
+}
+
+/** Messages as a toggle group: on means chosen. */
+function MessageToggles({
+  label,
+  messages,
+  value,
+  onChange
+}: {
+  label: string
+  messages: Message[]
+  value: string[]
+  onChange: (ids: string[]) => void
+}): ReactNode {
+  return (
+    <ToggleGroup
+      type="multiple"
+      variant="outline"
+      size="sm"
+      spacing={1}
+      aria-label={label}
+      className="w-full flex-wrap justify-start"
+      value={value}
+      onValueChange={onChange}
+    >
+      {messages.map((m) => (
+        <ToggleGroupItem
+          key={m.id}
+          value={m.id}
+          className="text-xs data-[state=on]:border-azure/60 data-[state=on]:bg-azure/15 data-[state=on]:text-azure"
+        >
+          {m.name}
+        </ToggleGroupItem>
+      ))}
+    </ToggleGroup>
   )
 }
 
@@ -53,27 +119,23 @@ function EventChecks({ topic }: { topic: Topic }): ReactNode {
   const messages = useDesigner((s) => s.topology.messages)
   if (!messages.length) {
     return (
-      <Button size="sm" onClick={() => addElement('message')}>
+      <ActionButton size="sm" onClick={() => addElement('message')}>
         <Plus size={13} /> Define a message
-      </Button>
+      </ActionButton>
     )
   }
   return (
-    <div className="space-y-1">
-      {messages.map((m) => (
-        <Check
-          key={m.id}
-          label={m.name}
-          checked={topic.messageIds.includes(m.id)}
-          onChange={(on) =>
-            edit('', (t) => {
-              const x = t.topics.find((o) => o.id === topic.id)
-              if (x) x.messageIds = on ? [...x.messageIds, m.id] : x.messageIds.filter((id) => id !== m.id)
-            })
-          }
-        />
-      ))}
-    </div>
+    <MessageToggles
+      label="Messages this publisher sends"
+      messages={messages}
+      value={topic.messageIds}
+      onChange={(ids) =>
+        edit('', (t) => {
+          const x = t.topics.find((o) => o.id === topic.id)
+          if (x) x.messageIds = ids
+        })
+      }
+    />
   )
 }
 
@@ -88,12 +150,14 @@ function TopicForm({ topic }: { topic: Topic }): ReactNode {
   return (
     <>
       <TextField label="Name" value={topic.name} onChange={(v) => set('name', v)} />
-      <TextField
-        label="Default time to live"
-        value={topic.defaultMessageTimeToLive}
-        onChange={(v) => set('defaultMessageTimeToLive', v)}
-        hint="ISO 8601, for example P14D or PT1H."
-      />
+      <Field label="Default time to live" hint="How long a message stays before it expires.">
+        <DurationField
+          label="Default time to live"
+          units={['d', 'h', 'm', 's']}
+          value={topic.defaultMessageTimeToLive}
+          onChange={(v) => set('defaultMessageTimeToLive', v)}
+        />
+      </Field>
       <Check
         label="Duplicate detection"
         checked={topic.duplicateDetection}
@@ -104,21 +168,29 @@ function TopicForm({ topic }: { topic: Topic }): ReactNode {
           })
         }
       />
-      <div className="text-xs font-semibold">Publishes</div>
-      <EventChecks topic={topic} />
-      <div className="text-xs font-semibold">Subscribers</div>
-      {subs.map((s) => (
-        <button
-          key={s.id}
-          className="block text-xs text-azure"
-          onClick={() => useDesigner.getState().select({ kind: 'subscription', id: s.id })}
-        >
-          {s.name}
-        </button>
-      ))}
-      <Button size="sm" onClick={() => addElement('subscription', { topicId: topic.id })}>
-        <Plus size={13} /> Add subscriber
-      </Button>
+      <Section title="Publishes">
+        <EventChecks topic={topic} />
+      </Section>
+      <Section title="Subscribers">
+        {subs.length === 0 && <div className="text-[11px] text-muted">No subscribers yet.</div>}
+        <div className="space-y-1">
+          {subs.map((s) => (
+            <button
+              key={s.id}
+              className="flex w-full items-center gap-2 rounded-lg border px-2 py-1.5 text-left text-xs hover:bg-[var(--glass-hover)]"
+              onClick={() => useDesigner.getState().select({ kind: 'subscription', id: s.id })}
+            >
+              <span className="flex size-5 items-center justify-center rounded-md bg-emerald-500/10 text-emerald-500">
+                <Inbox size={12} />
+              </span>
+              {s.name}
+            </button>
+          ))}
+        </div>
+        <ActionButton size="sm" onClick={() => addElement('subscription', { topicId: topic.id })}>
+          <Plus size={13} /> Add subscriber
+        </ActionButton>
+      </Section>
     </>
   )
 }
@@ -160,19 +232,17 @@ function RuleCard({ sub, rule, index }: { sub: Subscription; rule: Rule; index: 
           <Trash2 size={13} className="text-muted" />
         </button>
       </div>
-      <select
-        aria-label="Filter type"
-        className={SELECT}
+      <Choice
+        label="Filter type"
         value={rule.type}
-        onChange={(e) =>
-          update('type', (r) =>
-            e.target.value === 'sql' ? { name: r.name, type: 'sql', expression: '' } : { name: r.name, type: 'correlation' }
-          )
+        onChange={(type) =>
+          update('type', (r) => (type === 'sql' ? { name: r.name, type: 'sql', expression: '' } : { name: r.name, type: 'correlation' }))
         }
-      >
-        <option value="correlation">Correlation filter</option>
-        <option value="sql">SQL filter (advanced)</option>
-      </select>
+        options={[
+          { value: 'correlation', label: 'Correlation filter' },
+          { value: 'sql', label: 'SQL filter (advanced)' }
+        ]}
+      />
       {rule.type === 'sql' ? (
         <Textarea
           aria-label="SQL expression"
@@ -218,80 +288,124 @@ function RuleCard({ sub, rule, index }: { sub: Subscription; rule: Rule; index: 
   )
 }
 
+/** The name is only stored while no other subscriber of the same publisher has it. */
+function SubscriberName({ sub }: { sub: Subscription }): ReactNode {
+  const topology = useDesigner((s) => s.topology)
+  const [text, setText] = useState(sub.name)
+  const [seen, setSeen] = useState(sub.name)
+  // undo/redo and load change the name underneath
+  if (seen !== sub.name) {
+    setSeen(sub.name)
+    setText(sub.name)
+  }
+  const taken = sub.topicId !== '' && nameTaken(topology, sub.topicId, text, sub.id)
+  return (
+    <div className="space-y-1">
+      <TextField
+        label="Name"
+        value={text}
+        onChange={(name) => {
+          setText(name)
+          if (sub.topicId && nameTaken(topology, sub.topicId, name, sub.id)) return
+          setSeen(name)
+          edit(`${sub.id}.name`, (t) => {
+            const s = t.subscriptions.find((x) => x.id === sub.id)
+            if (s) s.name = name
+          })
+        }}
+      />
+      {taken && (
+        <div role="alert" className="text-[11px] text-danger">
+          This publisher already has a subscriber named “{text.trim()}”.
+        </div>
+      )}
+    </div>
+  )
+}
+
 function SubscriptionForm({ sub }: { sub: Subscription }): ReactNode {
-  const topics = useDesigner((s) => s.topology.topics)
-  const messages = useDesigner((s) => s.topology.messages)
-  const [picked, setPicked] = useState<string[]>([])
+  const topology = useDesigner((s) => s.topology)
+  const { topics, messages } = topology
   const set = <K extends keyof Subscription>(field: K, value: Subscription[K]): void =>
     edit(`${sub.id}.${field}`, (t) => {
       const s = t.subscriptions.find((x) => x.id === sub.id)
       if (s) s[field] = value
     })
-  const addable = messages.filter((m) => !sub.rules.some((r) => r.type === 'correlation' && r.subject === m.name))
+  const subscribed = messages.filter((m) => sub.rules.some((r) => r.type === 'correlation' && r.subject === m.name))
   return (
     <>
       <Field label="Publisher">
-        <select aria-label="Publisher" className={SELECT} value={sub.topicId} onChange={(e) => set('topicId', e.target.value)}>
-          <option value="">Not connected</option>
-          {topics.map((t) => (
-            <option key={t.id} value={t.id}>
-              {t.name}
-            </option>
-          ))}
-        </select>
-      </Field>
-      <TextField label="Name" value={sub.name} onChange={(v) => set('name', v)} />
-      <div className="grid grid-cols-2 gap-2">
-        <TextField label="Lock duration" value={sub.lockDuration} onChange={(v) => set('lockDuration', v)} />
-        <TextField
-          label="Max deliveries"
-          value={String(sub.maxDeliveryCount)}
-          onChange={(v) => set('maxDeliveryCount', Number(v.replace(/\D/g, '')))}
+        <Choice
+          label="Publisher"
+          value={sub.topicId}
+          onChange={(id) => set('topicId', id)}
+          options={[
+            { value: '', label: 'Not connected' },
+            // a publisher that already has a subscriber with this name cannot take this one
+            ...topics
+              .filter((t) => t.id === sub.topicId || !nameTaken(topology, t.id, sub.name, sub.id))
+              .map((t) => ({ value: t.id, label: t.name }))
+          ]}
         />
-      </div>
-      <Check label="Requires sessions" checked={sub.requiresSession} onChange={(v) => set('requiresSession', v)} />
+      </Field>
+      <SubscriberName sub={sub} />
+      <Field label="Lock duration" hint="Between 1 second and 5 minutes.">
+        <DurationField label="Lock duration" units={['m', 's']} value={sub.lockDuration} onChange={(v) => set('lockDuration', v)} />
+      </Field>
+      <TextField
+        label="Max deliveries"
+        value={String(sub.maxDeliveryCount)}
+        onChange={(v) => set('maxDeliveryCount', Number(v.replace(/\D/g, '')))}
+      />
+      <Check
+        label="Requires sessions"
+        hint="Every message needs a session ID, chosen on the message."
+        checked={sub.requiresSession}
+        onChange={(v) => set('requiresSession', v)}
+      />
       <Check label="Dead-letter on expiry" checked={sub.deadLetterOnExpiry} onChange={(v) => set('deadLetterOnExpiry', v)} />
 
-      <div className="text-xs font-semibold">Events (Rules), any one matches</div>
-      {sub.rules.length === 0 && <div className="text-[11px] text-muted">No rules: receives every event from the publisher.</div>}
-      {sub.rules.map((rule, i) => (
-        <RuleCard key={i} sub={sub} rule={rule} index={i} />
-      ))}
-      {addable.length > 0 && (
-        <div className="space-y-1 rounded-lg border border-dashed p-2">
-          <div className="text-[11px] text-muted">Add events</div>
-          {addable.map((m) => (
-            <Check
-              key={m.id}
-              label={m.name}
-              checked={picked.includes(m.name)}
-              onChange={(on) => setPicked(on ? [...picked, m.name] : picked.filter((n) => n !== m.name))}
-            />
-          ))}
-          <Button
-            size="sm"
-            disabled={!picked.some((n) => addable.some((m) => m.name === n))}
-            onClick={() => {
-              addSubjectRules(sub.id, picked)
-              setPicked([])
+      {messages.length > 0 && (
+        <Section title="Select Events">
+          <MessageToggles
+            label="Events this subscriber receives"
+            messages={messages}
+            value={subscribed.map((m) => m.id)}
+            onChange={(ids) => {
+              const chosen = messages.filter((m) => ids.includes(m.id)).map((m) => m.name)
+              // switching one off drops its subject rules; switching one on adds one
+              const dropped = subscribed.filter((m) => !chosen.includes(m.name)).map((m) => m.name)
+              if (dropped.length)
+                edit('', (t) => {
+                  const x = t.subscriptions.find((o) => o.id === sub.id)
+                  if (x) x.rules = x.rules.filter((r) => !(r.type === 'correlation' && r.subject && dropped.includes(r.subject)))
+                })
+              addSubjectRules(
+                sub.id,
+                chosen.filter((n) => !subscribed.some((m) => m.name === n))
+              )
             }}
-          >
-            <Plus size={13} /> Add events
-          </Button>
-        </div>
+          />
+        </Section>
       )}
-      <Button
-        size="sm"
-        onClick={() =>
-          edit(
-            '',
-            (t) =>
-              void t.subscriptions.find((x) => x.id === sub.id)?.rules.push({ name: `rule-${sub.rules.length + 1}`, type: 'correlation' })
-          )
-        }
-      >
-        <Plus size={13} /> Empty rule
-      </Button>
+      <Section title="Events (Rules), any one matches">
+        {sub.rules.length === 0 && <div className="text-[11px] text-muted">No rules: receives every event from the publisher.</div>}
+        {sub.rules.map((rule, i) => (
+          <RuleCard key={i} sub={sub} rule={rule} index={i} />
+        ))}
+        <ActionButton
+          size="sm"
+          onClick={() =>
+            edit(
+              '',
+              (t) =>
+                void t.subscriptions.find((x) => x.id === sub.id)?.rules.push({ name: `rule-${sub.rules.length + 1}`, type: 'correlation' })
+            )
+          }
+        >
+          <Plus size={13} /> Empty rule
+        </ActionButton>
+      </Section>
     </>
   )
 }
@@ -308,8 +422,7 @@ function ExampleField({ message }: { message: Message }): ReactNode {
     }
   }
   return (
-    <>
-      <div className="text-xs font-semibold">Example payload</div>
+    <Section title="Example payload">
       <Suspense fallback={<Skeleton className="h-40 w-full" />}>
         <JsonEditor
           label={`Example of ${message.id}`}
@@ -331,7 +444,7 @@ function ExampleField({ message }: { message: Message }): ReactNode {
           .map((name) => `{${name}}`)
           .join(' ')}
       </div>
-      <Button
+      <ActionButton
         size="sm"
         disabled={!parsed}
         title="Replaces the schema below (undo with Ctrl+Z)"
@@ -343,12 +456,55 @@ function ExampleField({ message }: { message: Message }): ReactNode {
         }
       >
         <Wand2 size={13} /> Generate schema
-      </Button>
-    </>
+      </ActionButton>
+    </Section>
+  )
+}
+
+function SessionField({ message }: { message: Message }): ReactNode {
+  const topology = useDesigner((s) => s.topology)
+  const properties = message.payloadSchema['properties']
+  const fields = typeof properties === 'object' && properties ? Object.keys(properties) : []
+  const missing = !message.sessionIdField && needsSession(topology, message)
+  return (
+    <Section title="Session">
+      <Field
+        label="Session Id"
+        hint="The payload property sent as the session ID. Needed when a subscriber that receives this message requires sessions."
+      >
+        <Choice
+          label="Session Id"
+          value={message.sessionIdField ?? ''}
+          onChange={(field) =>
+            edit('', (t) => {
+              const m = t.messages.find((x) => x.id === message.id)
+              if (!m) return
+              if (field) m.sessionIdField = field
+              else delete m.sessionIdField
+            })
+          }
+          options={[
+            { value: '', label: 'None' },
+            ...(message.sessionIdField && !fields.includes(message.sessionIdField)
+              ? [{ value: message.sessionIdField, label: message.sessionIdField }]
+              : []),
+            ...fields.map((f) => ({ value: f, label: f }))
+          ]}
+        />
+      </Field>
+      {missing && (
+        <div role="alert" className="text-[11px] text-danger">
+          A subscriber that requires sessions receives this message, so pick the field that holds the session ID.
+        </div>
+      )}
+    </Section>
   )
 }
 
 function MessageForm({ message }: { message: Message }): ReactNode {
+  const topology = useDesigner((x) => x.topology)
+  // a message a session subscriber receives must have one, so it comes first
+  const sessionFirst = needsSession(topology, message)
   const stored = JSON.stringify(message.payloadSchema, null, 2)
   const [text, setText] = useState(stored)
   const [seen, setSeen] = useState(stored)
@@ -370,7 +526,7 @@ function MessageForm({ message }: { message: Message }): ReactNode {
   return (
     <>
       <TextField
-        label="Name (also the subject)"
+        label="Name (Subject)"
         value={message.name}
         onChange={(name) =>
           edit(`${message.id}.name`, (t) => {
@@ -384,35 +540,38 @@ function MessageForm({ message }: { message: Message }): ReactNode {
           })
         }
       />
+      {sessionFirst && <SessionField message={message} />}
       <ExampleField message={message} />
-      <div className="text-xs font-semibold">Payload JSON Schema</div>
-      <Suspense fallback={<Skeleton className="h-40 w-full" />}>
-        <JsonEditor
-          label={`Schema of ${message.id}`}
-          value={text}
-          onChange={(next) => {
-            setText(next)
-            try {
-              const value: unknown = JSON.parse(next)
-              if (typeof value !== 'object' || value === null || Array.isArray(value)) return
-              if (JSON.stringify(value, null, 2) === stored) return
-              // remember what we are about to store, so the editor keeps the user's formatting
-              setSeen(JSON.stringify(value, null, 2))
-              edit(`${message.id}.schema`, (t) => {
-                const m = t.messages.find((x) => x.id === message.id)
-                if (m) m.payloadSchema = value as Record<string, unknown>
-              })
-            } catch {
-              // keep typing; the model updates once the text is valid JSON
-            }
-          }}
-        />
-      </Suspense>
-      {problem && (
-        <div role="alert" className="text-[11px] break-words text-danger">
-          {problem}
-        </div>
-      )}
+      <Section title="Payload JSON Schema">
+        <Suspense fallback={<Skeleton className="h-40 w-full" />}>
+          <JsonEditor
+            label={`Schema of ${message.id}`}
+            value={text}
+            onChange={(next) => {
+              setText(next)
+              try {
+                const value: unknown = JSON.parse(next)
+                if (typeof value !== 'object' || value === null || Array.isArray(value)) return
+                if (JSON.stringify(value, null, 2) === stored) return
+                // remember what we are about to store, so the editor keeps the user's formatting
+                setSeen(JSON.stringify(value, null, 2))
+                edit(`${message.id}.schema`, (t) => {
+                  const m = t.messages.find((x) => x.id === message.id)
+                  if (m) m.payloadSchema = value as Record<string, unknown>
+                })
+              } catch {
+                // keep typing; the model updates once the text is valid JSON
+              }
+            }}
+          />
+        </Suspense>
+        {problem && (
+          <div role="alert" className="text-[11px] break-words text-danger">
+            {problem}
+          </div>
+        )}
+      </Section>
+      {!sessionFirst && <SessionField message={message} />}
     </>
   )
 }

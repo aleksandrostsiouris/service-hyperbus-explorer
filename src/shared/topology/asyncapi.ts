@@ -117,8 +117,14 @@ export function toAsyncApi(t: Topology, options: AsyncApiOptions): string {
               title: m.name,
               headers: {
                 type: 'object',
-                properties: { messageId: { type: 'string' }, subject: { type: 'string', const: m.name } },
-                required: ['subject']
+                properties: {
+                  messageId: { type: 'string' },
+                  subject: { type: 'string', const: m.name },
+                  ...(m.sessionIdField
+                    ? { sessionId: { type: 'string', description: `Taken from the payload field ${m.sessionIdField}` } }
+                    : {})
+                },
+                required: m.sessionIdField ? ['subject', 'sessionId'] : ['subject']
               },
               payload: ref('components', 'schemas', key)
             }

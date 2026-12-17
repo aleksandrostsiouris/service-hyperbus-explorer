@@ -1,3 +1,4 @@
+import { Choice } from '@renderer/components/choice'
 import { useState, type ReactNode } from 'react'
 import { X } from 'lucide-react'
 import { SendForm } from '@renderer/features/send/send-dialog'
@@ -34,23 +35,12 @@ export function SendPane(): ReactNode {
           <>
             <label className="block space-y-1.5">
               <span className="text-xs font-semibold">To</span>
-              <select
+              <Choice
+                label="To"
                 value={entity.id}
-                onChange={(e) => setPicked(e.target.value)}
-                className="h-8 w-full rounded-lg border bg-background px-2 text-xs"
-              >
-                {(['queue', 'topic'] as const).map((kind) => (
-                  <optgroup key={kind} label={kind === 'queue' ? 'Queues' : 'Topics'}>
-                    {targets
-                      .filter((e) => e.kind === kind)
-                      .map((e) => (
-                        <option key={e.id} value={e.id}>
-                          {e.name}
-                        </option>
-                      ))}
-                  </optgroup>
-                ))}
-              </select>
+                onChange={setPicked}
+                options={targets.map((e) => ({ value: e.id, label: e.name, group: e.kind === 'queue' ? 'Queues' : 'Topics' }))}
+              />
             </label>
             <SendForm
               draft={draft}

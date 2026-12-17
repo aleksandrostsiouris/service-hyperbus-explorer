@@ -1,11 +1,14 @@
+import { Choice } from '@renderer/components/choice'
 import { lazy, Suspense, useMemo, useState, type ReactNode } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { AlertCircle, CheckCircle2, Copy, Download, FolderOpen, RefreshCw } from 'lucide-react'
 import { applications, toAsyncApi } from '@shared/topology/asyncapi'
 import { toBicep } from '@shared/topology/bicep'
 import { defaultNamespace, withTypeNames } from '@shared/topology/csharp'
+import { toEmulatorConfig } from '@shared/topology/emulator'
 import { Button, MessageBar } from '@renderer/components/ui/glass'
 import { Input } from '@renderer/components/ui/input'
+import { Switch } from '@renderer/components/ui/switch'
 import { Field, Modal } from '@renderer/components/ui/modal'
 import { Skeleton } from '@renderer/components/ui/skeleton'
 import { ApiError, call } from '@renderer/lib/api'
@@ -14,9 +17,14 @@ import { useUi } from '@renderer/stores/ui-store'
 
 const CodeViewer = lazy(() => import('@renderer/components/code-viewer'))
 
-export type ExportKind = 'asyncapi' | 'bicep' | 'csharp'
+export type ExportKind = 'asyncapi' | 'bicep' | 'csharp' | 'emulator'
 
-const TITLES: Record<ExportKind, string> = { asyncapi: 'Export AsyncAPI', bicep: 'Export Bicep', csharp: 'Export C#' }
+const TITLES: Record<ExportKind, string> = {
+  asyncapi: 'Export AsyncAPI',
+  bicep: 'Export Bicep',
+  csharp: 'Export C#',
+  emulator: 'Export local emulator'
+}
 
 const INSTALL = 'winget install -e --id Microsoft.Bicep'
 
@@ -71,19 +79,16 @@ function AsyncApiExport(): ReactNode {
     <>
       <label className="mb-3 flex items-center gap-2 text-xs">
         Describe
-        <select
-          aria-label="Describe"
+        <Choice
+          label="Describe"
+          className="w-auto"
           value={app}
-          onChange={(e) => setApp(e.target.value)}
-          className="h-8 rounded-lg border bg-background px-2 text-xs"
-        >
-          <option value="">Topology overview (all applications)</option>
-          {apps.map((a) => (
-            <option key={a} value={a}>
-              Application: {a}
-            </option>
-          ))}
-        </select>
+          onChange={setApp}
+          options={[
+            { value: '', label: 'Topology overview (all applications)' },
+            ...apps.map((a) => ({ value: a, label: `Application: ${a}` }))
+          ]}
+        />
       </label>
       <Preview kind="asyncapi" content={content} fileName={`${fileStem(app ? `${topology.name}-${app}` : topology.name)}.asyncapi.yaml`} />
     </>
@@ -120,13 +125,34 @@ function BicepExport(): ReactNode {
   return (
     <>
       <label className="mb-2 flex items-center gap-2 text-xs">
-        <input type="checkbox" checked={existing} onChange={(e) => setExisting(e.target.checked)} className="accent-[var(--azure)]" />
+        <Switch checked={existing} onCheckedChange={setExisting} />
         Use an existing namespace
       </label>
       <div className="mb-3 text-[11px] text-muted">
         Redeploying does not delete topics, subscriptions or rules you removed from the design.
       </div>
       <Preview kind="bicep" content={content} fileName={`${fileStem(topology.name)}.bicep`} />
+    </>
+  )
+}
+
+function EmulatorExport(): ReactNode {
+  const topology = useDesigner((s) => s.topology)
+  const { content, notes } = useMemo(() => toEmulatorConfig(topology), [topology])
+  return (
+    <>
+      <div className="mb-3 space-y-1 text-[11px] text-muted">
+        <div>
+          Save it over <code>emulator/Config.json</code>, then run <code>docker compose restart</code>. The emulator only reads this file at
+          startup and replaces what it had.
+        </div>
+        {notes.map((n) => (
+          <div key={n} className="text-amber-500">
+            {n}
+          </div>
+        ))}
+      </div>
+      <Preview kind="emulator" content={content} fileName="Config.json" />
     </>
   )
 }
@@ -168,7 +194,17 @@ function CSharpExport(): ReactNode {
 export function ExportDialog({ kind, onClose }: { kind: ExportKind; onClose: () => void }): ReactNode {
   return (
     <Modal title={TITLES[kind]} width={kind === 'csharp' ? 520 : 760} onClose={onClose}>
-      <div className="mt-3">{kind === 'csharp' ? <CSharpExport /> : kind === 'bicep' ? <BicepExport /> : <AsyncApiExport />}</div>
+      <div className="mt-3">
+        {kind === 'csharp' ? (
+          <CSharpExport />
+        ) : kind === 'emulator' ? (
+          <EmulatorExport />
+        ) : kind === 'bicep' ? (
+          <BicepExport />
+        ) : (
+          <AsyncApiExport />
+        )}
+      </div>
     </Modal>
   )
 }

@@ -125,6 +125,7 @@ export async function sendMessages(
       ...(input.subject ? { subject: input.subject } : {}),
       ...(input.messageId ? { messageId: copies > 1 ? `${input.messageId}-${i + 1}` : input.messageId } : {}),
       ...(input.correlationId ? { correlationId: input.correlationId } : {}),
+      ...(input.sessionId ? { sessionId: input.sessionId } : {}),
       ...(input.properties && Object.keys(input.properties).length ? { applicationProperties: input.properties } : {})
     })
     const all = Array.from({ length: copies }, (_, i) => make(i))

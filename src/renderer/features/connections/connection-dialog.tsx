@@ -1,3 +1,4 @@
+import { Choice } from '@renderer/components/choice'
 import { useState, type ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AlertCircle, Copy, LogIn, LogOut, Search } from 'lucide-react'
@@ -116,17 +117,13 @@ function EntraTab(): ReactNode {
     <div className="mt-4 space-y-3">
       <div className="flex items-center gap-2 text-xs">
         <span className="text-muted-foreground">Signed in as</span>
-        <select
+        <Choice
+          label="Account"
+          className="h-7 w-auto"
           value={active ?? ''}
-          onChange={(e) => setAccountId(e.target.value)}
-          className="h-7 rounded-lg border bg-background px-2 text-xs"
-        >
-          {accounts.data.map((a) => (
-            <option key={a.id} value={a.id}>
-              {a.username}
-            </option>
-          ))}
-        </select>
+          onChange={setAccountId}
+          options={accounts.data.map((a) => ({ value: a.id, label: a.username }))}
+        />
         <div className="flex-1" />
         <Button size="sm" loading={signIn.isPending} onClick={() => signIn.mutate(false)}>
           {!signIn.isPending && <LogIn size={12} />} Add account

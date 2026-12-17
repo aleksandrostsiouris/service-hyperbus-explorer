@@ -14,7 +14,7 @@ import {
   type NodeProps
 } from '@xyflow/react'
 import { AlertCircle, Inbox, Send } from 'lucide-react'
-import type { ElementKind } from '@shared/topology/model'
+import { mayReceive, type ElementKind } from '@shared/topology/model'
 import type { Issue } from '@shared/topology/validate'
 import { cn } from '@renderer/lib/utils'
 import { useDesigner } from '@renderer/stores/designer-store'
@@ -85,11 +85,22 @@ function Flow({ issues }: { issues: Issue[] }): ReactNode {
     }
     return [
       ...topology.topics.map((t) =>
-        node(t.id, 'topic', t.name, t.messageIds.length ? `${t.messageIds.length} event${t.messageIds.length > 1 ? 's' : ''}` : 'no events')
+        node(
+          t.id,
+          'topic',
+          t.name,
+          t.messageIds.length ? `may publish ${t.messageIds.length} event${t.messageIds.length > 1 ? 's' : ''}` : 'may publish no events'
+        )
       ),
-      ...topology.subscriptions.map((s) =>
-        node(s.id, 'subscription', s.name, s.rules.length ? `${s.rules.length} event rule${s.rules.length > 1 ? 's' : ''}` : 'every event')
-      )
+      ...topology.subscriptions.map((s) => {
+        const consumed = topology.messages.filter((m) => mayReceive(s, m.name)).length
+        return node(
+          s.id,
+          'subscription',
+          s.name,
+          consumed ? `may receive ${consumed} event${consumed > 1 ? 's' : ''}` : 'may receive no events'
+        )
+      })
     ]
   }, [topology, layout, selection, issues])
 

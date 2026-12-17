@@ -71,6 +71,7 @@ export const IpcSchemas = {
       subject: z.string().optional(),
       messageId: z.string().optional(),
       correlationId: z.string().optional(),
+      sessionId: z.string().optional(),
       properties: z.record(z.string(), z.string()).optional()
     }),
     copies: z.number().int().min(1).max(1000).default(1),
@@ -106,7 +107,7 @@ export const IpcSchemas = {
   }),
   'ops:cancel': z.object({ operationId: z.string().min(1) }),
   'file:save': z.object({
-    kind: z.enum(['design', 'asyncapi', 'bicep']),
+    kind: z.enum(['design', 'asyncapi', 'bicep', 'emulator']),
     suggestedName: z.string().min(1).max(200),
     content: z.string().max(10 * 1024 * 1024)
   }),

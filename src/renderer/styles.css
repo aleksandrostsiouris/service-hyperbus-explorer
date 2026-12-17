@@ -4,8 +4,9 @@
 
 /* Azure portal palette (design.md 3.1). Flat, solid, no gradients. */
 :root {
-  --azure: #0078d4;
-  --azure-hover: #106ebe;
+  /* the accent is the Designer's purple (the variable keeps its old name) */
+  --azure: #744bb8;
+  --azure-hover: #5f3b9c;
   --top: #1b1a19;
   --bg: #faf9f8;
   --surface: #ffffff;
@@ -15,8 +16,8 @@
   --ok: #107c10;
   --danger: #a4262c;
   --danger-bg: #fde7e9;
-  --info-bg: #eff6fc;
-  --info-line: #c7e0f4;
+  --info-bg: #f4f0fa;
+  --info-line: #d9cdee;
 
   --glass: linear-gradient(180deg, rgb(255 255 255 / 0.95), rgb(240 245 250 / 0.7));
   --glass-thick: linear-gradient(180deg, rgb(255 255 255 / 0.9), rgb(246 249 252 / 0.8));
@@ -24,7 +25,7 @@
   --glass-edge: rgb(255 255 255 / 0.8);
   --glass-line: rgb(0 0 0 / 0.11);
   --glass-hover: rgb(0 0 0 / 0.045);
-  --glass-select: rgb(0 120 212 / 0.12);
+  --glass-select: rgb(116 75 184 / 0.12);
   /* shadcn tokens → Azure portal palette */
   --radius: 0.75rem;
   --background: var(--surface);
@@ -50,8 +51,8 @@
 }
 
 .dark {
-  --azure: #479ef5;
-  --azure-hover: #6cb8f6;
+  --azure: #aa8bd8;
+  --azure-hover: #c0a6e6;
   --bg: #1b1a19;
   --surface: #252423;
   --surface-line: #3b3a39;
@@ -60,8 +61,8 @@
   --ok: #6bb700;
   --danger: #f1707b;
   --danger-bg: #442726;
-  --info-bg: #1f2c38;
-  --info-line: #2f4a63;
+  --info-bg: #2a2338;
+  --info-line: #44385c;
 
   --glass: linear-gradient(180deg, rgb(255 255 255 / 0.13), rgb(255 255 255 / 0.05));
   --glass-thick: linear-gradient(180deg, rgb(74 72 70 / 0.88), rgb(44 43 42 / 0.85));
@@ -69,7 +70,7 @@
   --glass-edge: rgb(255 255 255 / 0.16);
   --glass-line: rgb(255 255 255 / 0.1);
   --glass-hover: rgb(255 255 255 / 0.06);
-  --glass-select: rgb(71 158 245 / 0.2);
+  --glass-select: rgb(170 139 216 / 0.2);
   --primary-foreground: #1b1a19;
   --secondary: rgb(255 255 255 / 0.08);
   --accent: rgb(255 255 255 / 0.08);
@@ -288,18 +289,4 @@ body {
 }
 .no-motion .arrival-ring {
   animation: none;
-}
-
-/* Native drop-downs draw their arrow against the edge; draw our own with room around it.
-   Unlayered, so it wins over padding utilities. Gradients need no image under the CSP. */
-select {
-  appearance: none;
-  padding-right: 2rem;
-  background-image:
-    linear-gradient(45deg, transparent 50%, var(--fg-muted) 50%), linear-gradient(135deg, var(--fg-muted) 50%, transparent 50%);
-  background-position:
-    right 1rem center,
-    right 0.7rem center;
-  background-size: 0.3rem 0.3rem;
-  background-repeat: no-repeat;
 }

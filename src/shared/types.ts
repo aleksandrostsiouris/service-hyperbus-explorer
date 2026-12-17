@@ -86,6 +86,7 @@ export interface SendMessageInput {
   subject?: string
   messageId?: string
   correlationId?: string
+  sessionId?: string
   properties?: Record<string, string>
 }
 

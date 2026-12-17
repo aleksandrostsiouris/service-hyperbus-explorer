@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import {
   AlertCircle,
   CheckCircle2,
+  ChevronDown,
   Download,
   FilePlus2,
   FolderOpen,
@@ -16,6 +17,7 @@ import { emptyTopology, parseDesign, serializeDesign } from '@shared/topology/mo
 import { validate, type Issue } from '@shared/topology/validate'
 import { CmdBtn } from '@renderer/components/cmd-button'
 import { ConfirmDialog } from '@renderer/components/ui/modal'
+import { Popover, PopoverContent, PopoverTrigger } from '@renderer/components/ui/popover'
 import { call } from '@renderer/lib/api'
 import { useDesigner } from '@renderer/stores/designer-store'
 import { cn } from '@renderer/lib/utils'
@@ -123,6 +125,13 @@ function Issues({ issues, onClose }: { issues: Issue[]; onClose: () => void }): 
   )
 }
 
+const EXPORTS: { kind: ExportKind; label: string; detail: string }[] = [
+  { kind: 'asyncapi', label: 'AsyncAPI', detail: 'Document of the topology' },
+  { kind: 'bicep', label: 'Bicep', detail: 'Deploy to Azure' },
+  { kind: 'csharp', label: 'C#', detail: 'Message classes into a folder' },
+  { kind: 'emulator', label: 'Local emulator', detail: 'Config.json for docker compose' }
+]
+
 export default function DesignerView(): ReactNode {
   const topology = useDesigner((s) => s.topology)
   const dirty = useDesigner((s) => s.dirty)
@@ -132,6 +141,7 @@ export default function DesignerView(): ReactNode {
   const errors = issues.filter((i) => i.level === 'error').length
   const [showIssues, setShowIssues] = useState(false)
   const [exporting, setExporting] = useState<ExportKind | null>(null)
+  const [exportMenu, setExportMenu] = useState(false)
   const [confirmNew, setConfirmNew] = useState(false)
   useDesignerKeys()
 
@@ -182,15 +192,29 @@ export default function DesignerView(): ReactNode {
             )}
           </CmdBtn>
           <span className="mx-1 h-4 w-px bg-[var(--surface-line)]" />
-          <CmdBtn icon={Download} onClick={() => exportAs('asyncapi')}>
-            Export AsyncAPI
-          </CmdBtn>
-          <CmdBtn icon={Download} onClick={() => exportAs('bicep')}>
-            Export Bicep
-          </CmdBtn>
-          <CmdBtn icon={Download} onClick={() => exportAs('csharp')}>
-            Export C#
-          </CmdBtn>
+          <Popover open={exportMenu} onOpenChange={setExportMenu}>
+            <PopoverTrigger asChild>
+              <CmdBtn icon={Download}>
+                Export
+                <ChevronDown size={13} className="text-muted" />
+              </CmdBtn>
+            </PopoverTrigger>
+            <PopoverContent align="start" className="w-64 p-1">
+              {EXPORTS.map(({ kind, label, detail }) => (
+                <button
+                  key={kind}
+                  className="squircle block w-full rounded-lg px-2.5 py-1.5 text-left text-xs hover:bg-[var(--glass-hover)]"
+                  onClick={() => {
+                    setExportMenu(false)
+                    exportAs(kind)
+                  }}
+                >
+                  <div className="font-medium">{label}</div>
+                  <div className="text-[11px] text-muted">{detail}</div>
+                </button>
+              ))}
+            </PopoverContent>
+          </Popover>
         </div>
       </div>
       <div className="flex min-h-0 flex-1">
